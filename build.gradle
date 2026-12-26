@@ -57,3 +57,8 @@ tasks.withType(JavaCompile).configureEach {
 }
 
 apply from: 'skins.gradle'
+
+// автотест в настоящем клиенте: только с -Pcitest
+if (project.hasProperty('citest')) {
+    sourceSets.main.java.srcDir 'src/citest/java'
+}

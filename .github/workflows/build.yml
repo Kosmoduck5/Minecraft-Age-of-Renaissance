@@ -16,3 +16,37 @@ jobs:
         with:
           name: kosmoera-jar
           path: build/libs/*.jar
+  smoke:
+    needs: jar
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
+      - name: run the game
+        run: |
+          chmod +x gradlew
+          mkdir -p run
+          printf 'renderDistance:6\nguiScale:2\nsoundCategory_master:0.0\nskipMultiplayerWarning:true\n' > run/options.txt
+          set +e
+          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClient -Pcitest --no-daemon > game.log 2>&1
+          code=$?
+          grep -E '::error' game.log
+          if ! grep -q 'SMOKE TEST PASSED' game.log; then
+            msg=$(grep -E -A3 'Exception|error:|FAILED|Caused by' game.log | grep -v '^\s*$' | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            echo "::error title=Game did not pass (exit $code)::$msg"
+            exit 1
+          fi
+          errs=$(grep -E 'kosmoera' game.log | grep -E 'WARN|ERROR|Exception' | head -20 | awk '{printf "%s%%0A", $0}')
+          if [ -n "$errs" ]; then echo "::warning title=Mod warnings::$errs"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke-screenshots
+          path: |
+            run/screenshots
+            game.log
