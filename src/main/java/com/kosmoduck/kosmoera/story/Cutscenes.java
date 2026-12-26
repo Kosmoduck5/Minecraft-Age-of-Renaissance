@@ -1,0 +1,77 @@
+package com.kosmoduck.kosmoera.story;
+
+import java.util.Map;
+
+import static com.kosmoduck.kosmoera.story.Cutscene.ActorKind.*;
+
+public final class Cutscenes {
+    public static final String TEST = "test";
+    private static final Map<String, Cutscene> ALL = Map.of(TEST, test());
+
+    private Cutscenes() {}
+
+    public static Cutscene get(String id) { return ALL.get(id); }
+
+    private static Vec v(double right, double up, double forward) { return new Vec(right, up, forward); }
+
+    /** Пробная сцена Части 1: проверяет все возможности движка. */
+    private static Cutscene test() {
+        String k = "cutscene.kosmoera.test.";
+        return new Cutscene.Builder(TEST, 690)
+                .fade(0, 30, 1F, 0F)
+                .title(25, 80, k + "title", k + "subtitle")
+                // план 1: общий наезд из-за спины игрока
+                .cut(0, v(-4, 4.2, -4.5), v(0, 1.2, 6))
+                .move(65, v(-3.4, 3.4, -2.8), v(0.2, 1.2, 6))
+                .move(129, v(-2, 2.4, -0.8), v(0.5, 1.3, 6))
+                .hero("steve", HeroType.STEVE, 0, v(4, 0, 11), 180)
+                .hero("alex", HeroType.ALEX, 0, v(-1.5, 0, 6), 180)
+                .mob("villager", VILLAGER, 0, v(3.5, 0, 6), 160)
+                .action(new Cutscene.Walk(30, "steve", v(1.2, 0, 5), 90))
+                .action(new Cutscene.Face(122, "steve", v(0, 1.6, 0)))
+                // план 2: Стив
+                .cut(130, v(-0.6, 1.8, 2.6), v(1.2, 1.5, 5))
+                .move(219, v(-0.3, 1.75, 3.0), v(1.2, 1.5, 5))
+                .say(135, 80, "steve", HeroType.STEVE, k + "steve1")
+                // план 3: Алекс
+                .cut(220, v(0.6, 1.7, 3.4), v(-1.5, 1.45, 6))
+                .move(314, v(0.2, 1.7, 3.7), v(-1.5, 1.45, 6))
+                .action(new Cutscene.Pose(224, "alex", Gesture.WAVE, 30))
+                .say(230, 82, "alex", HeroType.ALEX, k + "alex1")
+                // план 4: появляется Вызыватель
+                .cut(315, v(-8, 3, 6), v(0, 1.3, 8))
+                .move(424, v(-6.5, 2.4, 9), v(0, 1.4, 9))
+                .action(new Cutscene.Magic(320, v(0, 0, 9.5)))
+                .mob("evoker", EVOKER, 324, v(0, 0, 9.5), 180)
+                .action(new Cutscene.Face(330, "steve", v(0, 1.6, 9.5)))
+                .action(new Cutscene.Face(334, "alex", v(0, 1.6, 9.5)))
+                .action(new Cutscene.Face(334, "villager", v(0, 1.6, 9.5)))
+                .voice(340, 82, "evoker", "entity.minecraft.evoker", k + "evoker", 0xC77DFF,
+                        "minecraft:entity.evoker.ambient", 0.8F)
+                // план 5: Иллюзионер
+                .action(new Cutscene.Magic(422, v(-3, 0, 8)))
+                .mob("illusioner", ILLUSIONER, 425, v(-3, 0, 8), 180)
+                .cut(426, v(-4.6, 1.9, 4.8), v(-3, 1.6, 8))
+                .move(504, v(-4.0, 1.85, 5.6), v(-3, 1.6, 8))
+                .voice(430, 72, "illusioner", "entity.minecraft.illusioner", k + "illusioner", 0x6FA8FF,
+                        "minecraft:entity.illusioner.ambient", 1.2F)
+                // план 6: житель
+                .cut(505, v(1.8, 1.7, 4), v(3.5, 1.5, 6))
+                .move(579, v(2.1, 1.7, 4.3), v(3.5, 1.5, 6))
+                .action(new Cutscene.Face(505, "villager", v(1.8, 1.6, 4)))
+                .voice(510, 68, "villager", "entity.minecraft.villager", k + "villager", 0x7BD66B,
+                        "minecraft:entity.villager.ambient", 1.1F)
+                // план 7: маги исчезают, камера отъезжает
+                .cut(580, v(0, 3, -4), v(0, 1.2, 7))
+                .move(689, v(0, 5, -7.5), v(0, 1, 7))
+                .action(new Cutscene.Magic(584, v(0, 0, 9.5)))
+                .action(new Cutscene.Remove(586, "evoker"))
+                .action(new Cutscene.Magic(590, v(-3, 0, 8)))
+                .action(new Cutscene.Remove(592, "illusioner"))
+                .action(new Cutscene.Face(595, "steve", v(0, 1.6, 0)))
+                .say(600, 70, "steve", HeroType.STEVE, k + "steve2")
+                .action(new Cutscene.Pose(645, "alex", Gesture.CHEER, 40))
+                .fade(650, 35, 0F, 1F)
+                .build();
+    }
+}

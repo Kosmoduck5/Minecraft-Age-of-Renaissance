@@ -1,0 +1,7 @@
+.gradle/
+build/
+run/
+*.iml
+.idea/
+# скины из игры принадлежат Mojang, не публиковать
+src/main/resources/assets/kosmoera/textures/entity/hero/*.png

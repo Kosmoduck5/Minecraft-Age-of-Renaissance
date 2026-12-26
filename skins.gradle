@@ -1,0 +1,58 @@
+// gradlew importSkins  — копирует стандартные скины героев из ТВОЕЙ установки Minecraft 1.19.3+ в проект.
+// Можно указать jar вручную: gradlew importSkins "-PmcJar=C:/.../versions/1.20.1/1.20.1.jar"
+import java.util.zip.ZipFile
+
+tasks.register('importSkins') {
+    group = 'kosmoera'
+    description = 'Copies default hero skins from your own Minecraft 1.19.3+ installation'
+    doLast {
+        def skins = [noor: 'slim', sunny: 'wide', ari: 'wide', efe: 'slim', makena: 'slim', zuri: 'wide', kai: 'wide']
+        def entry = { name, type -> "assets/minecraft/textures/entity/player/${type}/${name}.png".toString() }
+        def hasSkins = { File f ->
+            try {
+                def zip = new ZipFile(f)
+                try { return zip.getEntry(entry('noor', 'slim')) != null } finally { zip.close() }
+            } catch (IOException ignored) {
+                return false
+            }
+        }
+
+        File jar = null
+        if (project.hasProperty('mcJar')) {
+            jar = file(project.property('mcJar'))
+            if (!jar.isFile() || !hasSkins(jar)) throw new GradleException("No hero skins in: ${jar}")
+        } else {
+            def home = System.getProperty('user.home')
+            def roots = [System.getenv('APPDATA') ? "${System.getenv('APPDATA')}/.minecraft" : null,
+                         "${home}/.minecraft", "${home}/Library/Application Support/minecraft"]
+            def found = []
+            roots.findAll { it != null }.each { root ->
+                new File(root.toString(), 'versions').listFiles()?.each { dir ->
+                    dir.listFiles()?.findAll { it.name.endsWith('.jar') && hasSkins(it) }?.each { found << it }
+                }
+            }
+            jar = found ? found.max { it.lastModified() } : null
+        }
+        if (jar == null) {
+            throw new GradleException('Minecraft 1.19.3+ not found. Run it once in the launcher or pass -PmcJar=<path to jar>')
+        }
+
+        def out = file('src/main/resources/assets/kosmoera/textures/entity/hero')
+        out.mkdirs()
+        def zip = new ZipFile(jar)
+        try {
+            skins.each { name, type ->
+                def e = zip.getEntry(entry(name, type))
+                if (e == null) {
+                    println "  missing: ${name}"
+                } else {
+                    new File(out, "${name}.png").bytes = zip.getInputStream(e).bytes
+                    println "  imported: ${name}"
+                }
+            }
+        } finally {
+            zip.close()
+        }
+        println "Done, source: ${jar}. Now run: gradlew build"
+    }
+}
