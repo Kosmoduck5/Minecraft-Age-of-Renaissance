@@ -1,14 +1,13 @@
 package com.kosmoduck.kosmoera.client;
 
 import com.kosmoduck.kosmoera.entity.HeroEntity;
+import com.kosmoduck.kosmoera.story.Pose;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Vector3f;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.HumanoidModel;
-import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
-import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
 import net.minecraft.resources.ResourceLocation;
 
 public class HeroRenderer extends HumanoidMobRenderer<HeroEntity, HeroModel> {
@@ -16,20 +15,27 @@ public class HeroRenderer extends HumanoidMobRenderer<HeroEntity, HeroModel> {
     private final HeroModel slim;
 
     public HeroRenderer(EntityRendererProvider.Context context) {
-        super(context, new HeroModel(context.bakeLayer(ModelLayers.PLAYER), false), 0.5F);
+        super(context, new HeroModel(context.bakeLayer(JointedMesh.WIDE), false), 0.5F);
         this.wide = this.model;
-        this.slim = new HeroModel(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
-        addLayer(new HumanoidArmorLayer<>(this,
-                new HumanoidModel<HeroEntity>(context.bakeLayer(ModelLayers.PLAYER_INNER_ARMOR)),
-                new HumanoidModel<HeroEntity>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR))));
-        addLayer(new TunicLayer(this, new HumanoidModel<HeroEntity>(context.bakeLayer(ModelLayers.PLAYER_OUTER_ARMOR))));
+        this.slim = new HeroModel(context.bakeLayer(JointedMesh.SLIM), true);
+        addLayer(new JointedArmorLayer(this, context.getModelSet()));
     }
 
     @Override
     public void render(HeroEntity hero, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
         this.model = hero.getHero().slim ? slim : wide;
-        this.model.rightArmPose = hero.getMainHandItem().isEmpty() ? HumanoidModel.ArmPose.EMPTY : HumanoidModel.ArmPose.ITEM;
         super.render(hero, yaw, partialTick, pose, buffer, light);
+    }
+
+    /** Наклон, прыжок и кувырок всего тела вокруг таза. */
+    @Override
+    protected void setupRotations(HeroEntity hero, PoseStack pose, float age, float bodyYaw, float partialTick) {
+        super.setupRotations(hero, pose, age, bodyYaw, partialTick);
+        Pose body = HeroAnim.pose(hero, partialTick);
+        float pixel = 0.9375F / 16F;
+        pose.translate(0, (12 + body.lift) * pixel, 0);
+        pose.mulPose(Vector3f.XP.rotation(-body.lean));
+        pose.translate(0, -12 * pixel, 0);
     }
 
     @Override

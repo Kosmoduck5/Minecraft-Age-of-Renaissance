@@ -16,13 +16,15 @@ public record Cutscene(String id, int duration, CameraPath camera, List<Actor> a
     public record Fade(int tick, int duration, float from, float to) {}
     public record Title(int tick, int duration, String titleKey, String subtitleKey) {}
 
-    public sealed interface Action permits Walk, Face, Pose, Magic, Remove { int tick(); }
+    public sealed interface Action permits Walk, Face, Pose, Magic, Remove, Equip { int tick(); }
     public record Walk(int tick, String actor, Vec to, int duration) implements Action {}
     public record Face(int tick, String actor, Vec point) implements Action {}
     public record Pose(int tick, String actor, Gesture gesture, int duration) implements Action {}
     /** Частицы и звук заклинания. */
     public record Magic(int tick, Vec pos) implements Action {}
     public record Remove(int tick, String actor) implements Action {}
+    /** Дать актёру предмет; slot: mainhand, head, chest, legs, feet. */
+    public record Equip(int tick, String actor, String slot, String item) implements Action {}
 
     public float fadeAlpha(float t) {
         float alpha = 0;

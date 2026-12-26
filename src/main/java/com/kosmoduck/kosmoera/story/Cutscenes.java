@@ -6,13 +6,76 @@ import static com.kosmoduck.kosmoera.story.Cutscene.ActorKind.*;
 
 public final class Cutscenes {
     public static final String TEST = "test";
-    private static final Map<String, Cutscene> ALL = Map.of(TEST, test());
+    public static final String ANIM = "anim";
+    private static final Map<String, Cutscene> ALL = Map.of(TEST, test(), ANIM, anim());
 
     private Cutscenes() {}
 
     public static Cutscene get(String id) { return ALL.get(id); }
 
     private static Vec v(double right, double up, double forward) { return new Vec(right, up, forward); }
+
+    /** Показ анимаций (этап 2А). */
+    private static Cutscene anim() {
+        String k = "cutscene.kosmoera.anim.";
+        Cutscene.Builder b = new Cutscene.Builder(ANIM, 620)
+                .fade(0, 15, 1F, 0F)
+                // бег и кувырок
+                .hero("steve", HeroType.STEVE, 0, v(7, 0, 7), 90)
+                .cut(0, v(0.5, 1.8, 0.5), v(2, 1.1, 7))
+                .move(105, v(-1.5, 1.8, 1.5), v(-2.5, 1, 7))
+                .action(new Cutscene.Equip(1, "steve", "chest", "minecraft:netherite_chestplate"))
+                .action(new Cutscene.Equip(1, "steve", "legs", "minecraft:diamond_leggings"))
+                .action(new Cutscene.Equip(1, "steve", "feet", "minecraft:diamond_boots"))
+                .action(new Cutscene.Equip(1, "steve", "mainhand", "minecraft:diamond_sword"))
+                .action(new Cutscene.Walk(20, "steve", v(-1, 0, 7), 40))
+                .action(new Cutscene.Pose(60, "steve", Gesture.ROLL, 18))
+                .action(new Cutscene.Walk(60, "steve", v(-3.5, 0, 7), 16))
+                // лук
+                .hero("alex", HeroType.ALEX, 108, v(0, 0, 6), 100)
+                .cut(110, v(-0.8, 1.7, 2.8), v(-0.4, 1.3, 6))
+                .move(199, v(0.6, 1.7, 3.0), v(-0.4, 1.3, 6))
+                .action(new Cutscene.Pose(125, "alex", Gesture.AIM_BOW, 70))
+                .action(new Cutscene.Remove(108, "steve"))
+                // удар и стройка
+                .hero("efe", HeroType.EFE, 198, v(-1.3, 0, 6), 150)
+                .hero("ari", HeroType.ARI, 198, v(1.3, 0, 6), 210)
+                .action(new Cutscene.Remove(199, "alex"))
+                .action(new Cutscene.Equip(200, "efe", "mainhand", "minecraft:iron_sword"))
+                .action(new Cutscene.Equip(200, "ari", "mainhand", "minecraft:oak_planks"))
+                .cut(200, v(-0.5, 1.8, 2.2), v(0, 1.1, 6))
+                .move(299, v(0.5, 1.8, 2.4), v(0, 1.1, 6))
+                .action(new Cutscene.Pose(205, "efe", Gesture.STRIKE, 90))
+                .action(new Cutscene.Pose(205, "ari", Gesture.BUILD, 90))
+                // встреча: удивление и объятия
+                .hero("noor", HeroType.NOOR, 299, v(-2.5, 0, 6), 270)
+                .hero("kai", HeroType.KAI, 299, v(2.5, 0, 6), 90)
+                .action(new Cutscene.Remove(299, "efe"))
+                .action(new Cutscene.Remove(299, "ari"))
+                .cut(300, v(0, 1.8, 1.5), v(0, 1.2, 6))
+                .move(440, v(0.8, 1.6, 2.8), v(0, 1.25, 6))
+                .action(new Cutscene.Pose(305, "noor", Gesture.SURPRISE, 30))
+                .action(new Cutscene.Pose(308, "kai", Gesture.SURPRISE, 30))
+                .action(new Cutscene.Walk(340, "noor", v(-0.33, 0, 6), 18))
+                .action(new Cutscene.Walk(340, "kai", v(0.33, 0, 6), 18))
+                .action(new Cutscene.Pose(358, "noor", Gesture.HUG, 70))
+                .action(new Cutscene.Pose(358, "kai", Gesture.HUG, 70))
+                // разговор: головы поворачиваются к говорящему, радость
+                .hero("sunny", HeroType.SUNNY, 440, v(-1.8, 0, 6.3), 165)
+                .hero("zuri", HeroType.ZURI, 440, v(0, 0, 7), 180)
+                .hero("makena", HeroType.MAKENA, 440, v(1.8, 0, 6.3), 195)
+                .action(new Cutscene.Remove(440, "noor"))
+                .action(new Cutscene.Remove(440, "kai"))
+                .cut(441, v(0, 1.8, 2), v(0, 1.3, 6.5))
+                .move(619, v(0, 2.2, 1), v(0, 1.2, 6.5))
+                .say(450, 60, "sunny", HeroType.SUNNY, k + "sunny")
+                .say(512, 40, "makena", HeroType.MAKENA, k + "makena")
+                .action(new Cutscene.Pose(553, "sunny", Gesture.CHEER, 50))
+                .action(new Cutscene.Pose(553, "zuri", Gesture.WAVE, 50))
+                .action(new Cutscene.Pose(553, "makena", Gesture.CHEER, 50))
+                .fade(595, 25, 0F, 1F);
+        return b.build();
+    }
 
     /** Пробная сцена Части 1: проверяет все возможности движка. */
     private static Cutscene test() {

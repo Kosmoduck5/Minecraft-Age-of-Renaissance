@@ -20,6 +20,16 @@ public final class ClientSetup {
     }
 
     @SubscribeEvent
+    public static void onLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
+        event.registerLayerDefinition(JointedMesh.WIDE, () -> JointedMesh.body(false));
+        event.registerLayerDefinition(JointedMesh.SLIM, () -> JointedMesh.body(true));
+        event.registerLayerDefinition(JointedMesh.ARMOR_HEAD, JointedMesh::armorHead);
+        event.registerLayerDefinition(JointedMesh.ARMOR_CHEST, JointedMesh::armorChest);
+        event.registerLayerDefinition(JointedMesh.ARMOR_LEGS, JointedMesh::armorLegs);
+        event.registerLayerDefinition(JointedMesh.ARMOR_FEET, JointedMesh::armorFeet);
+    }
+
+    @SubscribeEvent
     public static void onOverlays(RegisterGuiOverlaysEvent event) {
         event.registerAboveAll("cutscene", CutsceneOverlay::render);
     }

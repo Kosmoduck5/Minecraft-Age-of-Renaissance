@@ -39,6 +39,10 @@ public final class KosmoCommands {
         event.getDispatcher().register(Commands.literal("kosmoera")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("test").executes(c -> test(c.getSource())))
+                .then(Commands.literal("anim").executes(c -> {
+                    CutsceneManager.start(c.getSource().getPlayerOrException(), Cutscenes.ANIM);
+                    return 1;
+                }))
                 .then(Commands.literal("stop").executes(c -> {
                     CutsceneManager.stop(c.getSource().getPlayerOrException());
                     return 1;

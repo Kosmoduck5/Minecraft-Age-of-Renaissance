@@ -11,14 +11,20 @@ import com.kosmoduck.kosmoera.story.Vec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -59,9 +65,16 @@ public final class CutsceneSession {
             if (actor.tick() == tick) spawn(actor);
         }
         for (Cutscene.Line line : def.lines()) {
-            if (line.tick() == tick && actors.get(line.actor()) instanceof HeroEntity hero) {
+            if (line.tick() != tick) continue;
+            Mob speaker = actors.get(line.actor());
+            if (speaker == null) continue;
+            if (speaker instanceof HeroEntity hero) {
+                hero.stopUsingItem();
                 hero.setGesture(Gesture.TALK, Math.max(10, line.duration() - 15));
             }
+            actors.values().forEach(other -> {
+                if (other != speaker) lookAt(other, speaker);
+            });
         }
         for (Cutscene.Action action : def.actions()) {
             if (action.tick() == tick) run(action);
@@ -112,7 +125,18 @@ public final class CutsceneSession {
                         Stage.yawTo(eyes, target), Stage.pitchTo(eyes, target));
             }
         } else if (action instanceof Cutscene.Pose pose) {
-            if (actors.get(pose.actor()) instanceof HeroEntity hero) hero.setGesture(pose.gesture(), pose.duration());
+            if (actors.get(pose.actor()) instanceof HeroEntity hero) {
+                hero.setGesture(pose.gesture(), pose.duration());
+                // натянутый лук показывается, пока предмет «используется»
+                if (pose.gesture() == Gesture.AIM_BOW) hero.startUsingItem(InteractionHand.MAIN_HAND);
+                else hero.stopUsingItem();
+            }
+        } else if (action instanceof Cutscene.Equip equip) {
+            Mob mob = actors.get(equip.actor());
+            Item item = ForgeRegistries.ITEMS.getValue(new ResourceLocation(equip.item()));
+            if (mob != null && item != null) {
+                mob.setItemSlot(EquipmentSlot.byName(equip.slot()), new ItemStack(item));
+            }
         } else if (action instanceof Cutscene.Magic magic) {
             Vec p = ground(level, stage.toWorld(magic.pos()));
             level.sendParticles(ParticleTypes.WITCH, p.x(), p.y() + 1, p.z(), 60, 0.4, 0.8, 0.4, 0.05);
@@ -123,6 +147,14 @@ public final class CutsceneSession {
             if (mob != null) mob.discard();
             walks.remove(remove.actor());
         }
+    }
+
+    /** Поворот головы на говорящего, не дальше, чем позволяет шея. */
+    private static void lookAt(Mob mob, Mob target) {
+        float yaw = Stage.yawTo(new Vec(mob.getX(), mob.getY(), mob.getZ()),
+                new Vec(target.getX(), target.getY(), target.getZ()));
+        float turn = Mth.clamp(Mth.wrapDegrees(yaw - mob.yBodyRot), -70F, 70F);
+        mob.setYHeadRot(mob.yBodyRot + turn);
     }
 
     private boolean step(String name, Moving m) {

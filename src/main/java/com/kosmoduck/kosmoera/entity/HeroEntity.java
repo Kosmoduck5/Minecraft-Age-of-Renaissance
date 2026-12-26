@@ -35,6 +35,12 @@ public class HeroEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> GESTURE =
             SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
     private int gestureTicks;
+    private int gestureSerial;
+    /** Только на клиенте: когда начался жест и какой был до него (для плавных переходов). */
+    public Gesture previousGesture = Gesture.NONE;
+    private Gesture shownGesture = Gesture.NONE;
+    public int gestureStart = -100;
+    public int previousStart = -100;
 
     public HeroEntity(EntityType<? extends HeroEntity> type, Level level) {
         super(type, level);
@@ -75,13 +81,25 @@ public class HeroEntity extends PathfinderMob {
     }
 
     public Gesture getGesture() {
-        int i = this.entityData.get(GESTURE);
+        int i = this.entityData.get(GESTURE) & 0xFF;
         return i >= 0 && i < Gesture.values().length ? Gesture.values()[i] : Gesture.NONE;
     }
 
     public void setGesture(Gesture gesture, int ticks) {
-        this.entityData.set(GESTURE, gesture.ordinal());
+        // счётчик нужен, чтобы тот же жест подряд запускал анимацию заново
+        this.entityData.set(GESTURE, gesture.ordinal() | (++gestureSerial & 0xFFFF) << 8);
         this.gestureTicks = ticks;
+    }
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (GESTURE.equals(key) && this.level.isClientSide) {
+            previousGesture = shownGesture;
+            previousStart = gestureStart;
+            shownGesture = getGesture();
+            gestureStart = tickCount;
+        }
     }
 
     @Override

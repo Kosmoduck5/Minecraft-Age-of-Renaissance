@@ -92,7 +92,21 @@ public final class SmokeTest {
             check(mc.screen instanceof DialogueScreen, "dialogue did not open");
             shot(mc, "30-dialogue");
         }
-        if (t == 1180) {
+        if (t == 1190) {
+            mc.setScreen(null);
+            server(mc, p -> {
+                p.getLevel().getEntitiesOfClass(HeroEntity.class, p.getBoundingBox().inflate(32))
+                        .forEach(HeroEntity::discard);
+                command(mc, p, "kosmoera anim");
+            });
+        }
+        int[] poses = {40, 70, 175, 235, 325, 400, 480, 575};
+        for (int i = 0; i < poses.length; i++) {
+            if (t == 1190 + poses[i]) shot(mc, "4" + i + "-anim");
+        }
+        if (t == 1250) check(ClientCutscene.isActive(), "animation scene did not start");
+        if (t == 1880) {
+            check(!ClientCutscene.isActive(), "animation scene did not finish");
             System.out.println("SMOKE TEST PASSED");
             mc.stop();
         }
