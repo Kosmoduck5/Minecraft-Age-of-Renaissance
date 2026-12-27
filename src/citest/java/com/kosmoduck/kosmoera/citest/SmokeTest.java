@@ -7,18 +7,15 @@ import com.kosmoduck.kosmoera.dialogue.DialogueManager;
 import com.kosmoduck.kosmoera.entity.HeroEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.screens.ConfirmScreen;
+import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.client.gui.screens.TitleScreen;
-import net.minecraft.core.Registry;
-import net.minecraft.core.RegistryAccess;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.level.DataPackConfig;
-import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.GameType;
-import net.minecraft.world.level.LevelSettings;
-import net.minecraft.world.level.levelgen.WorldGenSettings;
-import net.minecraft.world.level.levelgen.presets.WorldPresets;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -30,6 +27,7 @@ import java.util.function.Consumer;
 @Mod.EventBusSubscriber(modid = KosmoEra.MOD_ID, value = Dist.CLIENT)
 public final class SmokeTest {
     private static boolean created;
+    private static boolean joined;
     private static int tick;
 
     private SmokeTest() {}
@@ -40,29 +38,53 @@ public final class SmokeTest {
         Minecraft mc = Minecraft.getInstance();
         mc.options.pauseOnLostFocus = false;
         try {
-            if (!created) {
-                if (mc.screen instanceof TitleScreen && ++tick > 40) create(mc);
+            if (mc.player == null && mc.screen != null) {
+                menus(mc);
                 return;
             }
             if (mc.player == null || mc.level == null || mc.getSingleplayerServer() == null) return;
+            if (!joined) {
+                joined = true;
+                tick = 0;
+            }
             step(mc, ++tick);
         } catch (Throwable t) {
             fail(t.toString());
         }
     }
 
-    private static void create(Minecraft mc) {
-        created = true;
-        tick = 0;
-        LevelSettings settings = new LevelSettings("citest", GameType.CREATIVE, false, Difficulty.EASY, true,
-                new GameRules(), DataPackConfig.DEFAULT);
-        RegistryAccess.Frozen access = RegistryAccess.builtinCopy().freeze();
-        WorldGenSettings gen = access.registryOrThrow(Registry.WORLD_PRESET_REGISTRY)
-                .getHolderOrThrow(WorldPresets.FLAT).value().createWorldGenSettings(0L, false, false);
-        mc.createWorldOpenFlows().createFreshLevel("citest", settings, access, gen);
+    /** Мир создаётся как у игрока: через экран «Создать новый мир». */
+    private static void menus(Minecraft mc) {
+        if (++tick % 40 != 0) return;
+        System.out.println("smoke screen: " + mc.screen.getClass().getName());
+        if (!created && mc.screen instanceof TitleScreen) {
+            CreateWorldScreen.openFresh(mc, mc.screen);
+        } else if (mc.screen instanceof CreateWorldScreen) {
+            press(mc, "selectWorld.create");
+            created = true;
+        } else if (mc.screen instanceof ConfirmScreen) {
+            press(mc, null);
+        }
+    }
+
+    /** Нажимает кнопку с нужной подписью, а без подписи — первую (подтверждение). */
+    private static void press(Minecraft mc, String key) {
+        for (var child : mc.screen.children()) {
+            if (child instanceof AbstractButton button && (key == null
+                    || button.getMessage().getContents() instanceof TranslatableContents text && text.getKey().equals(key))) {
+                button.onPress();
+                return;
+            }
+        }
     }
 
     private static void step(Minecraft mc, int t) {
+        if (t == 20) {
+            server(mc, p -> {
+                p.setGameMode(GameType.CREATIVE);
+                p.server.setDifficulty(Difficulty.EASY, true);
+            });
+        }
         if (t == 200) {
             check(mc.player.getInventory().armor.get(2).is(Items.NETHERITE_CHESTPLATE), "no netherite chestplate");
             shot(mc, "01-kit");
