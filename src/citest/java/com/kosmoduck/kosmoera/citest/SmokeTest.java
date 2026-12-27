@@ -107,7 +107,18 @@ public final class SmokeTest {
         if (t == 1250) check(ClientCutscene.isActive(), "animation scene did not start");
         if (t == 1880) check(!ClientCutscene.isActive(), "animation scene did not finish");
         if (t == 1885) server(mc, p -> command(mc, p, "kosmoera opening"));
+        if (t == 1900) {
+            server(mc, p -> {
+                StringBuilder levels = new StringBuilder();
+                p.server.levelKeys().forEach(k -> levels.append(k.location()).append(' '));
+                check(levels.toString().contains("kosmoera:stage"), "no stage dimension, levels: " + levels);
+            });
+        }
         int start = 1885 + 55;
+        if (t == start + 40) {
+            check(ClientCutscene.isActive(), "battle did not start, client level "
+                    + mc.level.dimension().location() + ", spectator " + mc.player.isSpectator());
+        }
         int[] battle = {60, 175, 290, 370, 410, 505, 590, 700, 800, 890};
         for (int i = 0; i < battle.length; i++) {
             if (t == start + battle[i]) shot(mc, "5" + i + "-battle");

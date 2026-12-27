@@ -37,7 +37,7 @@ jobs:
           code=$?
           grep -E '::error' game.log
           if ! grep -q 'SMOKE TEST PASSED' game.log; then
-            msg=$(grep -E -A3 'Exception|error:|FAILED|Caused by' game.log | grep -v '^\s*$' | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            msg=$(grep -E 'kosmoera|cutscene|dimension|ERROR|FATAL' game.log | grep -v flite | tail -20; grep -E -A3 'Exception|error:|Caused by' game.log | grep -vi -E 'flite|narrator' | grep -v '^\s*$' | head -30 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             echo "::error title=Game did not pass (exit $code)::$msg"
             exit 1
           fi
