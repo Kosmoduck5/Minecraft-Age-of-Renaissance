@@ -105,8 +105,23 @@ public final class SmokeTest {
             if (t == 1190 + poses[i]) shot(mc, "4" + i + "-anim");
         }
         if (t == 1250) check(ClientCutscene.isActive(), "animation scene did not start");
-        if (t == 1880) {
-            check(!ClientCutscene.isActive(), "animation scene did not finish");
+        if (t == 1880) check(!ClientCutscene.isActive(), "animation scene did not finish");
+        if (t == 1885) server(mc, p -> command(mc, p, "kosmoera opening"));
+        int start = 1885 + 55;
+        int[] battle = {60, 175, 290, 370, 410, 505, 590, 700, 800, 890};
+        for (int i = 0; i < battle.length; i++) {
+            if (t == start + battle[i]) shot(mc, "5" + i + "-battle");
+        }
+        int second = start + 960 + 55;
+        int[] meet = {60, 150, 230, 390, 590, 730, 800};
+        for (int i = 0; i < meet.length; i++) {
+            if (t == second + meet[i]) shot(mc, "6" + i + "-meeting");
+        }
+        if (t == second + 200) check(ClientCutscene.isActive(), "meeting scene did not start");
+        if (t == second + 1000) {
+            check(!ClientCutscene.isActive(), "opening did not finish");
+            check(mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, "player not returned");
+            check(mc.player.isCreative(), "game mode not restored");
             System.out.println("SMOKE TEST PASSED");
             mc.stop();
         }

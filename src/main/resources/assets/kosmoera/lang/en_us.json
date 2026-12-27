@@ -60,5 +60,13 @@
   "dialogue.kosmoera.zuri.about": "The harbor is my job. We're linking shores that were out of reach.",
   "hero.kosmoera.kai": "Kai",
   "dialogue.kosmoera.kai.greet": "The fish bite slowly, and I'm in no hurry. Sit down.",
-  "dialogue.kosmoera.kai.about": "I listen to water and people. Fishers hear the news before messengers do."
+  "dialogue.kosmoera.kai.about": "I listen to water and people. Fishers hear the news before messengers do.",
+  "cutscene.kosmoera.meeting.steve": "Did you hear that? That sound... Someone is back from the End!",
+  "cutscene.kosmoera.meeting.alex": "Alive! And look what they carry: the Dragon Egg!",
+  "cutscene.kosmoera.meeting.noor": "So it is true? The Dragon is gone?",
+  "cutscene.kosmoera.meeting.kai": "I am Kai. We all followed that sound, each from far away.",
+  "cutscene.kosmoera.meeting.sunny": "The loneliness is over. We are together now!",
+  "cutscene.kosmoera.meeting.title": "The Meeting",
+  "cutscene.kosmoera.meeting.subtitle": "The start of a long road",
+  "command.kosmoera.no_stage": "The opening could not start. It needs a new world created with the mod."
 }

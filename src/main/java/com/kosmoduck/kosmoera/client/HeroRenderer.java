@@ -5,6 +5,8 @@ import com.kosmoduck.kosmoera.story.Pose;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -23,7 +25,9 @@ public class HeroRenderer extends HumanoidMobRenderer<HeroEntity, HeroModel> {
 
     @Override
     public void render(HeroEntity hero, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
-        this.model = hero.getHero().slim ? slim : wide;
+        PlayerInfo owner = owner(hero);
+        boolean thin = owner != null ? "slim".equals(owner.getModelName()) : hero.getHero().slim;
+        this.model = thin ? slim : wide;
         super.render(hero, yaw, partialTick, pose, buffer, light);
     }
 
@@ -51,6 +55,12 @@ public class HeroRenderer extends HumanoidMobRenderer<HeroEntity, HeroModel> {
 
     @Override
     public ResourceLocation getTextureLocation(HeroEntity hero) {
-        return HeroSkins.texture(hero.getHero());
+        PlayerInfo owner = owner(hero);
+        return owner != null ? owner.getSkinLocation() : HeroSkins.texture(hero.getHero());
+    }
+
+    private static PlayerInfo owner(HeroEntity hero) {
+        ClientPacketListener connection = Minecraft.getInstance().getConnection();
+        return hero.getOwner() == null || connection == null ? null : connection.getPlayerInfo(hero.getOwner());
     }
 }

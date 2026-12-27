@@ -55,6 +55,21 @@ public final class Packets {
         }
     }
 
+    /** Чёрный экран, пока грузится декорация следующей сцены. */
+    public record Blackout(int ticks) {
+        static void encode(Blackout m, FriendlyByteBuf b) {
+            b.writeVarInt(m.ticks);
+        }
+
+        static Blackout decode(FriendlyByteBuf b) {
+            return new Blackout(b.readVarInt());
+        }
+
+        static void handle(Blackout m, Supplier<NetworkEvent.Context> ctx) {
+            onClient(ctx, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientPackets.blackout(m.ticks)));
+        }
+    }
+
     public record OpenDialogue(int entityId, int hero, String node) {
         static void encode(OpenDialogue m, FriendlyByteBuf b) {
             b.writeVarInt(m.entityId);

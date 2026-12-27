@@ -1,6 +1,7 @@
 package com.kosmoduck.kosmoera.registry;
 
 import com.kosmoduck.kosmoera.KosmoEra;
+import com.kosmoduck.kosmoera.entity.DragonActor;
 import com.kosmoduck.kosmoera.entity.HeroEntity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -20,9 +21,17 @@ public final class ModEntities {
                     .updateInterval(1)
                     .build("hero"));
 
+    public static final RegistryObject<EntityType<DragonActor>> DRAGON = ENTITY_TYPES.register("dragon_actor",
+            () -> EntityType.Builder.of(DragonActor::new, MobCategory.MISC)
+                    .sized(3.0F, 2.0F)
+                    .clientTrackingRange(12)
+                    .updateInterval(1)
+                    .build("dragon_actor"));
+
     private ModEntities() {}
 
     public static void onAttributes(EntityAttributeCreationEvent event) {
         event.put(HERO.get(), HeroEntity.createAttributes().build());
+        event.put(DRAGON.get(), HeroEntity.createAttributes().build());
     }
 }

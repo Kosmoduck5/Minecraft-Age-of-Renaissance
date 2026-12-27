@@ -4,10 +4,11 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Описание кат-сцены. Одинаково для сервера (актёры) и клиента (камера, субтитры, звук). Время в тиках. */
-public record Cutscene(String id, int duration, CameraPath camera, List<Actor> actors, List<Line> lines,
+public record Cutscene(String id, String set, String next, int duration, CameraPath camera, List<Actor> actors, List<Line> lines,
                        List<Fade> fades, List<Title> titles, List<Action> actions) {
 
-    public enum ActorKind { HERO, EVOKER, ILLUSIONER, VILLAGER }
+    public enum ActorKind { HERO, EVOKER, ILLUSIONER, VILLAGER, PLAYER, DRAGON, CRYSTAL }
+    public enum Effect { SPELL, EXPLOSION, HIT, BURST, PORTAL }
 
     public record Actor(String name, ActorKind kind, HeroType hero, int tick, Vec pos, float yaw) {}
     /** typing = true: герой «печатает» текст нотами; иначе звучит голос моба. */
@@ -16,12 +17,20 @@ public record Cutscene(String id, int duration, CameraPath camera, List<Actor> a
     public record Fade(int tick, int duration, float from, float to) {}
     public record Title(int tick, int duration, String titleKey, String subtitleKey) {}
 
-    public sealed interface Action permits Walk, Face, Pose, Magic, Remove, Equip { int tick(); }
+    public sealed interface Action permits Walk, Face, Pose, Magic, Remove, Equip, Fly, Block, Arrow, Sound, Mode { int tick(); }
     public record Walk(int tick, String actor, Vec to, int duration) implements Action {}
     public record Face(int tick, String actor, Vec point) implements Action {}
     public record Pose(int tick, String actor, Gesture gesture, int duration) implements Action {}
     /** Частицы и звук заклинания. */
-    public record Magic(int tick, Vec pos) implements Action {}
+    public record Magic(int tick, Vec pos, Effect effect) implements Action {
+        public Magic(int tick, Vec pos) { this(tick, pos, Effect.SPELL); }
+    }
+    /** Перелёт по воздуху; arc — высота дуги прыжка. */
+    public record Fly(int tick, String actor, Vec to, int duration, double arc) implements Action {}
+    public record Block(int tick, Vec pos, String block) implements Action {}
+    public record Arrow(int tick, String actor, Vec target, int duration) implements Action {}
+    public record Sound(int tick, String sound, float pitch) implements Action {}
+    public record Mode(int tick, String actor, int mode) implements Action {}
     public record Remove(int tick, String actor) implements Action {}
     /** Дать актёру предмет; slot: mainhand, head, chest, legs, feet. */
     public record Equip(int tick, String actor, String slot, String item) implements Action {}
@@ -52,6 +61,18 @@ public record Cutscene(String id, int duration, CameraPath camera, List<Actor> a
             this.duration = duration;
         }
 
+        private String set;
+        private String next;
+
+        /** Сцена в своей декорации; next — какая идёт следом. */
+        public Builder inSet(String set, String next) {
+            this.set = set;
+            this.next = next;
+            return this;
+        }
+
+        public Builder sound(int tick, String sound, float pitch) { return action(new Sound(tick, sound, pitch)); }
+
         public Builder cut(int tick, Vec pos, Vec look) { keys.add(new CameraPath.Key(tick, pos, look, true)); return this; }
         public Builder move(int tick, Vec pos, Vec look) { keys.add(new CameraPath.Key(tick, pos, look, false)); return this; }
 
@@ -81,7 +102,7 @@ public record Cutscene(String id, int duration, CameraPath camera, List<Actor> a
         public Builder action(Action action) { actions.add(action); return this; }
 
         public Cutscene build() {
-            return new Cutscene(id, duration, new CameraPath(List.copyOf(keys)), List.copyOf(actors),
+            return new Cutscene(id, set, next, duration, new CameraPath(List.copyOf(keys)), List.copyOf(actors),
                     List.copyOf(lines), List.copyOf(fades), List.copyOf(titles), List.copyOf(actions));
         }
     }

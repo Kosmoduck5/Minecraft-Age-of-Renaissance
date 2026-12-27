@@ -14,8 +14,8 @@ import net.minecraftforge.event.server.ServerStoppingEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
@@ -32,6 +32,7 @@ public final class CutsceneManager {
     public static boolean start(ServerPlayer player, String id) {
         Cutscene def = Cutscenes.get(id);
         if (def == null || isActive(player) || !player.isAlive() || player.isSleeping()) return false;
+        if (def.set() != null && player.server.getLevel(StageSets.DIMENSION) == null) return false;
         player.stopRiding();
         CutsceneSession session = new CutsceneSession(player, def);
         SESSIONS.put(player.getUUID(), session);
@@ -41,24 +42,47 @@ public final class CutsceneManager {
 
     public static void stop(ServerPlayer player) {
         CutsceneSession session = SESSIONS.remove(player.getUUID());
-        if (session != null) session.end();
+        if (session != null) {
+            session.end();
+            PlayerReturn.restore(player);
+        }
     }
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END || SESSIONS.isEmpty()) return;
-        for (Iterator<CutsceneSession> it = SESSIONS.values().iterator(); it.hasNext(); ) {
-            CutsceneSession session = it.next();
-            if (!session.valid() || session.tick()) {
-                session.end();
-                it.remove();
+        for (Map.Entry<UUID, CutsceneSession> entry : new ArrayList<>(SESSIONS.entrySet())) {
+            CutsceneSession session = entry.getValue();
+            boolean valid = session.valid();
+            if (valid && !session.tick()) continue;
+            session.end();
+            SESSIONS.remove(entry.getKey());
+            ServerPlayer player = session.player();
+            if (player.hasDisconnected() || !player.isAlive()) continue;
+            // следующая часть опенинга или возвращение домой
+            Cutscene next = valid && session.def().next() != null ? Cutscenes.get(session.def().next()) : null;
+            if (next != null) {
+                CutsceneSession following = new CutsceneSession(player, next);
+                SESSIONS.put(entry.getKey(), following);
+                following.begin();
+            } else {
+                PlayerReturn.restore(player);
             }
         }
     }
 
     @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        // вышел посреди сцены: возвращаем туда, где был
+        if (event.getEntity() instanceof ServerPlayer player) PlayerReturn.restore(player);
+    }
+
+    @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) stop(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        // не телепортируем во время выхода: это сделает следующий вход
+        CutsceneSession session = SESSIONS.remove(player.getUUID());
+        if (session != null) session.end();
     }
 
     @SubscribeEvent

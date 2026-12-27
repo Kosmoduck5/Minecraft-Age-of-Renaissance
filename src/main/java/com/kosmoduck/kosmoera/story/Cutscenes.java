@@ -7,7 +7,8 @@ import static com.kosmoduck.kosmoera.story.Cutscene.ActorKind.*;
 public final class Cutscenes {
     public static final String TEST = "test";
     public static final String ANIM = "anim";
-    private static final Map<String, Cutscene> ALL = Map.of(TEST, test(), ANIM, anim());
+    private static final Map<String, Cutscene> ALL = Map.of(TEST, test(), ANIM, anim(),
+            Opening.BATTLE, Opening.battle(), Opening.MEETING, Opening.meeting());
 
     private Cutscenes() {}
 

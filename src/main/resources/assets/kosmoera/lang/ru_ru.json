@@ -60,5 +60,13 @@
   "dialogue.kosmoera.zuri.about": "Порт - моё дело. Мы снова связываем берега, до которых было не доплыть.",
   "hero.kosmoera.kai": "Кай",
   "dialogue.kosmoera.kai.greet": "Клюёт не спеша, и я не спешу. Садись рядом.",
-  "dialogue.kosmoera.kai.about": "Я слушаю воду и людей. Рыбаки узнают новости раньше гонцов."
+  "dialogue.kosmoera.kai.about": "Я слушаю воду и людей. Рыбаки узнают новости раньше гонцов.",
+  "cutscene.kosmoera.meeting.steve": "Вы слышали? Тот самый звук... Кто-то вернулся из Энда!",
+  "cutscene.kosmoera.meeting.alex": "Живой! И смотрите, что в руках: яйцо Дракона!",
+  "cutscene.kosmoera.meeting.noor": "Значит, это правда? Дракона больше нет?",
+  "cutscene.kosmoera.meeting.kai": "Я Кай. Мы все шли на этот звук, каждый из своих краёв.",
+  "cutscene.kosmoera.meeting.sunny": "Одиночество кончилось. Теперь мы вместе!",
+  "cutscene.kosmoera.meeting.title": "Встреча",
+  "cutscene.kosmoera.meeting.subtitle": "Начало большого пути",
+  "command.kosmoera.no_stage": "Опенинг не запустился. Нужен новый мир, созданный с модом, и свободный игрок."
 }

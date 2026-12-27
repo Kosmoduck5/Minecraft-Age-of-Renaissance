@@ -28,12 +28,17 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.Optional;
+import java.util.UUID;
+
 /** Герой-ветеран: собеседник в мире и актёр в кат-сценах. */
 public class HeroEntity extends PathfinderMob {
     private static final EntityDataAccessor<Integer> HERO =
             SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> GESTURE =
             SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Optional<UUID>> OWNER =
+            SynchedEntityData.defineId(HeroEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private int gestureTicks;
     private int gestureSerial;
     /** Только на клиенте: когда начался жест и какой был до него (для плавных переходов). */
@@ -63,6 +68,21 @@ public class HeroEntity extends PathfinderMob {
         super.defineSynchedData();
         this.entityData.define(HERO, 0);
         this.entityData.define(GESTURE, 0);
+        this.entityData.define(OWNER, Optional.empty());
+    }
+
+    /** Дублёр игрока в кат-сцене: его скин берётся у самого игрока. */
+    public void setOwner(UUID owner) {
+        this.entityData.set(OWNER, Optional.of(owner));
+    }
+
+    public UUID getOwner() {
+        return this.entityData.get(OWNER).orElse(null);
+    }
+
+    @Override
+    public boolean canChangeDimensions() {
+        return false;
     }
 
     public HeroType getHero() {

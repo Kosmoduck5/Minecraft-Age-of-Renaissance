@@ -1,6 +1,14 @@
 package com.kosmoduck.kosmoera.cutscene;
 
 import com.kosmoduck.kosmoera.entity.HeroEntity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.entity.projectile.Arrow;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.core.particles.SimpleParticleType;
+import com.kosmoduck.kosmoera.entity.DragonActor;
 import com.kosmoduck.kosmoera.network.ModNetwork;
 import com.kosmoduck.kosmoera.network.Packets;
 import com.kosmoduck.kosmoera.registry.ModEntities;
@@ -34,6 +42,7 @@ public final class CutsceneSession {
     public static final String ACTOR_TAG = "kosmoera_actor";
 
     private record Moving(int start, int duration, Vec from, Vec to) {}
+    private record Flight(int start, int duration, Vec from, Vec to, double arc) {}
 
     private final ServerPlayer player;
     private final ServerLevel level;
@@ -41,18 +50,51 @@ public final class CutsceneSession {
     private final Stage stage;
     private final Map<String, Mob> actors = new HashMap<>();
     private final Map<String, Moving> walks = new HashMap<>();
+    private final Map<String, Entity> props = new HashMap<>();
+    private final Map<String, Flight> flights = new HashMap<>();
+    private final Map<Entity, Integer> arrows = new HashMap<>();
+    /** Пауза перед сценой в другом измерении, пока у клиента грузится декорация. */
+    private int warmup;
     private int tick;
 
     CutsceneSession(ServerPlayer player, Cutscene def) {
         this.player = player;
-        this.level = player.getLevel();
         this.def = def;
-        this.stage = new Stage(new Vec(player.getX(), player.getY(), player.getZ()), player.getYRot());
+        if (def.set() == null) {
+            this.level = player.getLevel();
+            this.stage = new Stage(new Vec(player.getX(), player.getY(), player.getZ()), player.getYRot());
+        } else {
+            this.level = player.server.getLevel(StageSets.DIMENSION);
+            this.stage = new Stage(StageSets.origin(def.set()), 0F);
+        }
+    }
+
+    Cutscene def() {
+        return def;
     }
 
     void begin() {
+        if (def.set() == null) {
+            announce();
+            return;
+        }
+        PlayerReturn.remember(player);
+        ModNetwork.toPlayer(player, new Packets.Blackout(75));
+        StageSets.build(level, def.set());
+        // игрок висит зрителем над декорацией: прогружает её и никому не мешает
+        player.setGameMode(GameType.SPECTATOR);
+        Vec above = stage.toWorld(new Vec(0, 24, 0));
+        player.teleportTo(level, above.x(), above.y(), above.z(), 0F, 60F);
+        warmup = 50;
+    }
+
+    private void announce() {
         ModNetwork.toPlayer(player, new Packets.StartCutscene(def.id(),
                 stage.origin().x(), stage.origin().y(), stage.origin().z(), stage.yaw()));
+    }
+
+    ServerPlayer player() {
+        return player;
     }
 
     boolean valid() {
@@ -61,6 +103,16 @@ public final class CutsceneSession {
 
     /** @return true, когда сцена закончилась */
     boolean tick() {
+        if (warmup > 0) {
+            if (--warmup == 0) announce();
+            return false;
+        }
+        arrows.entrySet().removeIf(e -> {
+            if (e.getValue() > tick) return false;
+            e.getKey().discard();
+            return true;
+        });
+        flights.entrySet().removeIf(e -> soar(e.getKey(), e.getValue()));
         for (Cutscene.Actor actor : def.actors()) {
             if (actor.tick() == tick) spawn(actor);
         }
@@ -85,26 +137,47 @@ public final class CutsceneSession {
 
     void end() {
         actors.values().forEach(Mob::discard);
+        props.values().forEach(Entity::discard);
+        arrows.keySet().forEach(Entity::discard);
         actors.clear();
         walks.clear();
         if (!player.hasDisconnected()) ModNetwork.toPlayer(player, new Packets.StopCutscene());
     }
 
     private void spawn(Cutscene.Actor actor) {
+        if (actor.kind() == Cutscene.ActorKind.CRYSTAL) {
+            EndCrystal crystal = EntityType.END_CRYSTAL.create(level);
+            if (crystal == null) return;
+            Vec at = stage.toWorld(actor.pos());
+            crystal.moveTo(at.x(), at.y(), at.z(), 0, 0);
+            crystal.setShowBottom(false);
+            crystal.setInvulnerable(true);
+            crystal.addTag(ACTOR_TAG);
+            level.addFreshEntity(crystal);
+            props.put(actor.name(), crystal);
+            return;
+        }
         Mob mob = switch (actor.kind()) {
             case HERO -> ModEntities.HERO.get().create(level);
             case EVOKER -> EntityType.EVOKER.create(level);
             case ILLUSIONER -> EntityType.ILLUSIONER.create(level);
             case VILLAGER -> EntityType.VILLAGER.create(level);
+            case PLAYER -> ModEntities.HERO.get().create(level);
+            case DRAGON -> ModEntities.DRAGON.get().create(level);
+            case CRYSTAL -> null;
         };
         if (mob == null) return;
-        if (mob instanceof HeroEntity hero) hero.setHero(actor.hero());
+        if (mob instanceof HeroEntity hero) {
+            if (actor.kind() == Cutscene.ActorKind.PLAYER) hero.setOwner(player.getUUID());
+            else hero.setHero(actor.hero());
+        }
         mob.addTag(ACTOR_TAG);
         mob.setNoAi(true);
         mob.setInvulnerable(true);
         mob.setSilent(true);
         mob.setPersistenceRequired();
-        place(mob, ground(level, stage.toWorld(actor.pos())), stage.worldYaw(actor.yaw()), 0);
+        Vec at = stage.toWorld(actor.pos());
+        place(mob, actor.kind() == Cutscene.ActorKind.DRAGON ? at : ground(level, at), stage.worldYaw(actor.yaw()), 0);
         level.addFreshEntity(mob);
         actors.put(actor.name(), mob);
     }
@@ -138,15 +211,86 @@ public final class CutsceneSession {
                 mob.setItemSlot(EquipmentSlot.byName(equip.slot()), new ItemStack(item));
             }
         } else if (action instanceof Cutscene.Magic magic) {
-            Vec p = ground(level, stage.toWorld(magic.pos()));
-            level.sendParticles(ParticleTypes.WITCH, p.x(), p.y() + 1, p.z(), 60, 0.4, 0.8, 0.4, 0.05);
-            level.sendParticles(ParticleTypes.POOF, p.x(), p.y() + 0.8, p.z(), 25, 0.3, 0.6, 0.3, 0.02);
-            level.playSound(null, p.x(), p.y(), p.z(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 1.0F, 1.0F);
+            effect(magic);
+        } else if (action instanceof Cutscene.Fly fly) {
+            Mob mob = actors.get(fly.actor());
+            if (mob != null) {
+                walks.remove(fly.actor());
+                flights.put(fly.actor(), new Flight(tick, fly.duration(),
+                        new Vec(mob.getX(), mob.getY(), mob.getZ()), stage.toWorld(fly.to()), fly.arc()));
+            }
+        } else if (action instanceof Cutscene.Block block) {
+            net.minecraft.world.level.block.Block type = ForgeRegistries.BLOCKS.getValue(new ResourceLocation(block.block()));
+            Vec p = block.pos();
+            if (type != null) {
+                level.setBlock(StageSets.pos(stage, (int) p.x(), (int) p.y(), (int) p.z()), type.defaultBlockState(), 2);
+            }
+        } else if (action instanceof Cutscene.Arrow shot) {
+            Mob mob = actors.get(shot.actor());
+            if (mob != null) {
+                Arrow arrow = new Arrow(level, mob.getX(), mob.getEyeY() - 0.15, mob.getZ());
+                Vec aim = stage.toWorld(shot.target());
+                arrow.setNoGravity(true);
+                arrow.addTag(ACTOR_TAG);
+                Vec3 way = new Vec3(aim.x() - arrow.getX(), aim.y() - arrow.getY(), aim.z() - arrow.getZ());
+                double speed = way.length() / (shot.duration() + 1);
+                arrow.shoot(way.x, way.y, way.z, (float) speed, 0F);
+                level.addFreshEntity(arrow);
+                arrows.put(arrow, tick + shot.duration());
+            }
+        } else if (action instanceof Cutscene.Sound sound) {
+            player.playNotifySound(new SoundEvent(new ResourceLocation(sound.sound())), SoundSource.MASTER, 1F, sound.pitch());
+        } else if (action instanceof Cutscene.Mode mode) {
+            if (actors.get(mode.actor()) instanceof DragonActor dragon) dragon.setMode(mode.mode());
         } else if (action instanceof Cutscene.Remove remove) {
             Mob mob = actors.remove(remove.actor());
             if (mob != null) mob.discard();
+            Entity prop = props.remove(remove.actor());
+            if (prop != null) prop.discard();
             walks.remove(remove.actor());
+            flights.remove(remove.actor());
         }
+    }
+
+    private void effect(Cutscene.Magic magic) {
+        Vec p = stage.toWorld(magic.pos());
+        switch (magic.effect()) {
+            case SPELL -> {
+                p = ground(level, p);
+                particles(ParticleTypes.WITCH, p, 1, 60, 0.4, 0.05);
+                particles(ParticleTypes.POOF, p, 0.8, 25, 0.3, 0.02);
+                level.playSound(null, p.x(), p.y(), p.z(), SoundEvents.EVOKER_CAST_SPELL, SoundSource.HOSTILE, 1F, 1F);
+            }
+            case EXPLOSION -> {
+                particles(ParticleTypes.EXPLOSION_EMITTER, p, 0.5, 1, 0, 0);
+                level.playSound(null, p.x(), p.y(), p.z(), SoundEvents.GENERIC_EXPLODE, SoundSource.BLOCKS, 4F, 1F);
+            }
+            case HIT -> particles(ParticleTypes.CRIT, p, 0, 30, 0.5, 0.4);
+            case BURST -> {
+                particles(ParticleTypes.END_ROD, p, 0, 220, 0.6, 0.35);
+                particles(ParticleTypes.FLASH, p, 0, 3, 0.5, 0);
+            }
+            case PORTAL -> {
+                particles(ParticleTypes.PORTAL, p, 0.5, 200, 0.6, 1.2);
+                particles(ParticleTypes.REVERSE_PORTAL, p, 0.5, 80, 0.3, 0.1);
+            }
+        }
+    }
+
+    private void particles(SimpleParticleType type, Vec p, double up, int count, double spread, double speed) {
+        level.sendParticles(player, type, true, p.x(), p.y() + up, p.z(), count, spread, spread, spread, speed);
+    }
+
+    private boolean soar(String name, Flight f) {
+        Mob mob = actors.get(name);
+        if (mob == null) return true;
+        float k = Mth.clamp((tick - f.start()) / (float) f.duration(), 0F, 1F);
+        float smooth = f.arc() > 0 ? k : k * k * (3 - 2 * k);
+        Vec p = f.from().add(f.to().sub(f.from()).scale(smooth)).add(new Vec(0, f.arc() * Math.sin(Math.PI * k), 0));
+        Vec way = f.to().sub(f.from());
+        float yaw = Math.hypot(way.x(), way.z()) > 0.5 ? Stage.yawTo(f.from(), f.to()) : mob.getYRot();
+        place(mob, p, yaw, 0);
+        return k >= 1F;
     }
 
     /** Поворот головы на говорящего, не дальше, чем позволяет шея. */

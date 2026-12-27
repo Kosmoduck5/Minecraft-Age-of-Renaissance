@@ -7,6 +7,7 @@ import com.kosmoduck.kosmoera.entity.HeroEntity;
 import com.kosmoduck.kosmoera.registry.ModEntities;
 import com.kosmoduck.kosmoera.story.Cutscenes;
 import com.kosmoduck.kosmoera.story.HeroType;
+import com.kosmoduck.kosmoera.story.Opening;
 import com.kosmoduck.kosmoera.story.Stage;
 import com.kosmoduck.kosmoera.story.Vec;
 import com.kosmoduck.kosmoera.veteran.VeteranKit;
@@ -39,6 +40,12 @@ public final class KosmoCommands {
         event.getDispatcher().register(Commands.literal("kosmoera")
                 .requires(source -> source.hasPermission(2))
                 .then(Commands.literal("test").executes(c -> test(c.getSource())))
+                .then(Commands.literal("opening").executes(c -> {
+                    if (!CutsceneManager.start(c.getSource().getPlayerOrException(), Opening.BATTLE)) {
+                        c.getSource().sendFailure(Component.translatable("command.kosmoera.no_stage"));
+                    }
+                    return 1;
+                }))
                 .then(Commands.literal("anim").executes(c -> {
                     CutsceneManager.start(c.getSource().getPlayerOrException(), Cutscenes.ANIM);
                     return 1;

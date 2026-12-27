@@ -19,7 +19,7 @@ final class CutsceneOverlay {
 
     static void render(ForgeGui gui, PoseStack pose, float partialTick, int width, int height) {
         if (!ClientCutscene.isActive()) {
-            if (ClientCutscene.outro > 0) fade(pose, width, height, ClientCutscene.outro / 15F);
+            if (ClientCutscene.outro > 0) fade(pose, width, height, Math.min(1F, ClientCutscene.outro / 15F));
             return;
         }
         Cutscene def = ClientCutscene.current();

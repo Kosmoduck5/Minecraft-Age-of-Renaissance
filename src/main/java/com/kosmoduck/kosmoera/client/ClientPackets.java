@@ -17,6 +17,10 @@ public final class ClientPackets {
         ClientCutscene.stop();
     }
 
+    public static void blackout(int ticks) {
+        ClientCutscene.outro = ticks;
+    }
+
     public static void open(Packets.OpenDialogue m) {
         HeroType hero = HeroType.byIndex(m.hero());
         Dialogues.Node node = Dialogues.node(hero, m.node());

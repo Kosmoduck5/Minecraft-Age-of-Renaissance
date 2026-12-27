@@ -47,7 +47,7 @@ class JointedArmorLayer extends RenderLayer<HeroEntity, HeroModel> {
                 } else {
                     draw(slot, pose, buffer, light, base + ".png", 0xFFFFFF);
                 }
-            } else if (slot == EquipmentSlot.CHEST && HeroSkins.needsTunic(hero.getHero())) {
+            } else if (slot == EquipmentSlot.CHEST && hero.getOwner() == null && HeroSkins.needsTunic(hero.getHero())) {
                 draw(slot, pose, buffer, light, "textures/models/armor/leather_layer_1.png", hero.getHero().color);
                 draw(slot, pose, buffer, light, "textures/models/armor/leather_layer_1_overlay.png", 0xFFFFFF);
             }

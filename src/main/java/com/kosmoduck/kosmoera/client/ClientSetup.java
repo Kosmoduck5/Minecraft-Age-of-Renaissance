@@ -17,6 +17,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void onRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(ModEntities.HERO.get(), HeroRenderer::new);
+        event.registerEntityRenderer(ModEntities.DRAGON.get(), DragonActorRenderer::new);
     }
 
     @SubscribeEvent
