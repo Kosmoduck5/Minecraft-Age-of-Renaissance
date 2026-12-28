@@ -35,10 +35,22 @@ final class WildSet extends Builder3d {
                 if (d <= 0) continue;
                 // склон поднимается к краю и снова спадает
                 int h = Math.min(d, 6 - d + 2) * 3 - 1 + noise(r / 3, 11, f / 3) % 3;
+                if (top == Blocks.GRASS_BLOCK) {
+                    // на зелёных участках стеной служит густая опушка, а не голый склон
+                    set(cr + r, -1, cf + f, top);
+                    for (int u = 0; u <= h; u++) set(cr + r, u, cf + f, foliage(r, u, f, d));
+                    continue;
+                }
                 fill(cr + r, -2, cf + f, cr + r, Math.max(-2, h - 1), cf + f, under);
                 set(cr + r, Math.max(-1, h), cf + f, top);
             }
         }
+    }
+
+    private static net.minecraft.world.level.block.state.BlockState foliage(int r, int u, int f, int d) {
+        if (d == 2 && u < 4 && Math.floorMod(r + f, 5) == 0) return Blocks.OAK_LOG.defaultBlockState();
+        Block leaves = noise(r / 2, u / 2, f / 2) < 45 ? Blocks.DARK_OAK_LEAVES : Blocks.OAK_LEAVES;
+        return leaves.defaultBlockState().setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true);
     }
 
     private void swamp(int cr, int cf) {
