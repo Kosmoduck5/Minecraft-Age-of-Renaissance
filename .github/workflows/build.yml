@@ -2,6 +2,8 @@ name: build
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   jar:
     runs-on: ubuntu-latest
@@ -50,3 +52,12 @@ jobs:
           path: |
             run/screenshots
             game.log
+      - name: publish screenshots for review
+        if: always()
+        run: |
+          [ -d run/screenshots ] || exit 0
+          mkdir /tmp/shots && cp run/screenshots/*.png /tmp/shots/
+          grep -E 'smoke|kosmoera' game.log | grep -v flite | tail -200 > /tmp/shots/log.txt || true
+          cd /tmp/shots && git init -q && git add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "screenshots ${GITHUB_SHA}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ci-screenshots
