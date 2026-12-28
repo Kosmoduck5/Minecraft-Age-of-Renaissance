@@ -10,7 +10,8 @@ import net.minecraft.world.level.block.LanternBlock;
 
 /** Четыре уголка для монтажа приключений рядом друг с другом, чтобы склейки шли без загрузки. */
 final class WildSet extends Builder3d {
-    private static final int HALF = 14;
+    private static final int HALF = 15;
+    private static final int RIM = 21;
 
     WildSet(ServerLevel level, Stage stage) {
         super(level, stage);
@@ -28,6 +29,16 @@ final class WildSet extends Builder3d {
         fill(cr - HALF, -depth, cf - HALF, cr + HALF, -2, cf + HALF, under);
         fill(cr - HALF, -1, cf - HALF, cr + HALF, -1, cf + HALF, top);
         fill(cr - HALF, 0, cf - HALF, cr + HALF, 9, cf + HALF, Blocks.AIR);
+        for (int r = -RIM; r <= RIM; r++) {
+            for (int f = -RIM; f <= RIM; f++) {
+                int d = Math.max(Math.abs(r), Math.abs(f)) - HALF;
+                if (d <= 0) continue;
+                // склон поднимается к краю и снова спадает
+                int h = Math.min(d, 6 - d + 2) * 3 - 1 + noise(r / 3, 11, f / 3) % 3;
+                fill(cr + r, -2, cf + f, cr + r, Math.max(-2, h - 1), cf + f, under);
+                set(cr + r, Math.max(-1, h), cf + f, top);
+            }
+        }
     }
 
     private void swamp(int cr, int cf) {
@@ -133,6 +144,7 @@ final class WildSet extends Builder3d {
         fill(cr - 4, -8, cf, cr + 4, -8, cf + 8, Blocks.SPRUCE_PLANKS);
         fill(cr - 1, -8, cf + 2, cr + 1, -8, cf + 5, Blocks.POLISHED_ANDESITE);
         for (int r = -4; r <= 4; r++) {
+            if (Math.abs(r) <= 1) continue; // дверь камеры открыта
             for (int u = -7; u <= -4; u++) link(cr + r, u, cf + 6, Blocks.IRON_BARS);
         }
         set(cr + 4, -7, cf + 3, Blocks.BREWING_STAND);

@@ -163,7 +163,7 @@ public final class Journey {
                 // в подвале
                 .cut(810, v(-30, -5, 32.6), v(-33, -6, 36))
                 .move(929, v(-30.6, -5.2, 33.4), v(-31, -5.8, 37))
-                .action(new Cutscene.Fly(808, "me", v(-33.5, -7, 34.5), 1, 0))
+                .action(new Cutscene.Fly(808, "me", v(-34.6, -7, 36), 1, 0))
                 .action(new Cutscene.Fly(808, "efe", v(-31, -7, 34.8), 1, 0))
                 .mob("sick", ZOMBIE_VILLAGER, 808, captive, 180)
                 .action(new Cutscene.Face(812, "me", captive.add(v(0, 1.6, 0))))
@@ -176,9 +176,9 @@ public final class Journey {
                 .sound(880, "minecraft:entity.item.pickup", 0.9F)
                 .say(882, 100, "efe", HeroType.EFE, K + "montage.find")
                 // лечение
-                .cut(930, v(-34, -5.2, 33), v(-31.5, -6, 38))
-                .move(1049, v(-33, -5.4, 34.4), v(-32, -5.8, 39))
-                .action(new Cutscene.Walk(985, "efe", v(-31.5, -7, 36.6), 24))
+                .cut(930, v(-32.6, -5, 33), v(-31.5, -6, 38))
+                .move(1049, v(-32.2, -5.2, 34.6), v(-32, -5.8, 39))
+                .action(new Cutscene.Walk(985, "efe", v(-29.6, -7, 37.2), 24))
                 .action(new Cutscene.Face(1010, "efe", captive.add(v(0, 1.6, 0))))
                 .action(new Cutscene.Magic(1015, captive, SPLASH))
                 .action(new Cutscene.Magic(1032, captive.add(v(0, 0.6, 0)), HAPPY))
@@ -187,8 +187,8 @@ public final class Journey {
                 .mob("cured", VILLAGER, 1045, captive, 180)
                 .action(new Cutscene.Magic(1046, captive, BURST))
                 .sound(1052, "minecraft:entity.villager.celebrate", 1F)
-                .cut(1050, v(-30.5, -5.3, 34), v(-32, -6, 38.5))
-                .move(1159, v(-30.8, -5.1, 33), v(-32, -6, 38.5))
+                .cut(1050, v(-31.6, -5.3, 35), v(-32, -6, 39))
+                .move(1159, v(-31.8, -5.1, 33.6), v(-32, -6, 39))
                 .say(1054, 70, "efe", HeroType.EFE, K + "montage.cured")
                 .action(new Cutscene.Pose(1058, "me", Gesture.CHEER, 80))
                 .action(new Cutscene.Pose(1060, "efe", Gesture.CHEER, 80))
@@ -200,13 +200,13 @@ public final class Journey {
         Cutscene.Builder b = new Cutscene.Builder(Opening.VILLAGE, 520).inSet("town", null)
                 .fade(0, 30, 1F, 0F)
                 // кран сверху вниз на площадь
-                .cut(0, v(12, 18, -26), v(0, 2, 2))
-                .move(129, v(5, 7, -28), v(0, 1.5, -12))
+                .cut(0, v(9, 20, -30), v(0, 2, 2))
+                .move(129, v(0, 9, -28), v(0, 1.5, -8))
                 // отряд идёт по улице
                 .cut(130, v(-2.5, 2.4, -10), v(0, 1.4, -19))
                 .move(279, v(-2, 2.2, -5), v(0, 1.4, -12))
-                .cut(280, v(9, 4, -12), v(0, 1.4, -7))
-                .move(379, v(7, 3, -5), v(0, 1.4, -6))
+                .cut(280, v(4.8, 4.5, -13), v(0, 1.4, -7))
+                .move(379, v(4, 3.2, -4), v(0, 1.4, -6))
                 // прощальный подъём над городом
                 .cut(380, v(0, 3, -14), v(0, 2, 2))
                 .move(519, v(0, 20, -24), v(0, 1, 6))
@@ -226,7 +226,7 @@ public final class Journey {
         }
         geared(b, "me", 1, "iron_sword");
 
-        double[][] folk = {{-4, -14}, {4, -13}, {-4.5, -9}, {4.5, -8}, {-5, -3}, {5, -4}, {-7, -17}, {7, -16}};
+        double[][] folk = {{-4, -14}, {4, -13}, {-4.5, -9}, {4.5, -8}, {-5, -3}, {5, -4}, {-4.5, -18}, {4.5, -17}};
         for (int i = 0; i < folk.length; i++) {
             String name = "v" + i;
             b.mob(name, VILLAGER, 0, v(folk[i][0], 0, folk[i][1]), folk[i][0] < 0 ? 40 : -40);
