@@ -30,6 +30,11 @@ public final class VeteranEvents {
         player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
 
         VeteranKit.give(player);
+        // в новом мире приветствие покажет конец опенинга
+        if (player.getLevel().getGameTime() >= 6000) welcome(player);
+    }
+
+    public static void welcome(ServerPlayer player) {
         player.connection.send(new ClientboundSetTitlesAnimationPacket(20, 140, 30));
         player.connection.send(new ClientboundSetSubtitleTextPacket(Component.translatable("message.kosmoera.welcome.subtitle")));
         player.connection.send(new ClientboundSetTitleTextPacket(Component.translatable("message.kosmoera.welcome.title")));

@@ -20,8 +20,14 @@ import net.minecraft.world.level.block.state.BlockState;
 final class StageSets {
     static final ResourceKey<Level> DIMENSION = ResourceKey.create(Registry.DIMENSION_REGISTRY, KosmoEra.id("stage"));
 
+    static final ResourceKey<Level> DAY = ResourceKey.create(Registry.DIMENSION_REGISTRY, KosmoEra.id("stage_day"));
+
     private final ServerLevel level;
     private final Stage stage;
+
+    static ResourceKey<Level> dimension(String set) {
+        return set.equals("arena") || set.equals("hall") ? DIMENSION : DAY;
+    }
 
     private StageSets(ServerLevel level, Stage stage) {
         this.level = level;
@@ -30,13 +36,22 @@ final class StageSets {
 
     /** У каждой декорации своё место, чтобы они не мешали друг другу. */
     static Vec origin(String set) {
-        return new Vec(0.5, 100, set.equals("arena") ? 0.5 : 512.5);
+        double forward = switch (set) {
+            case "arena", "wild" -> 0.5;
+            case "hall" -> 512.5;
+            default -> 1024.5;
+        };
+        return new Vec(0.5, 100, forward);
     }
 
     static void build(ServerLevel level, String set) {
-        StageSets s = new StageSets(level, new Stage(origin(set), 0F));
-        if (set.equals("arena")) s.arena();
-        else s.hall();
+        Stage at = new Stage(origin(set), 0F);
+        switch (set) {
+            case "arena" -> new StageSets(level, at).arena();
+            case "hall" -> new StageSets(level, at).hall();
+            case "wild" -> new WildSet(level, at).build();
+            default -> new Town(level, at).build();
+        }
     }
 
     static BlockPos pos(Stage stage, int right, int up, int forward) {
@@ -145,11 +160,10 @@ final class StageSets {
         for (int f = back + 1; f <= 1; f++) {
             for (int r = -1; r <= 1; r++) set(r, 0, f, Blocks.PURPLE_CARPET);
         }
-        // помост портала: лава по бокам, ступень, рамки с очами
+        // помост портала: резные полосы по бокам, ступень, рамки с очами
         for (int f = 4; f <= 8; f++) {
             for (int r : new int[]{-5, 5}) {
-                set(r, -1, f, Blocks.LAVA);
-                set(r, -2, f, Blocks.STONE_BRICKS);
+                set(r, -1, f, Blocks.CHISELED_STONE_BRICKS);
             }
         }
         for (int r = -2; r <= 2; r++) {

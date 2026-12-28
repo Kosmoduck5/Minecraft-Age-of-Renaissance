@@ -7,8 +7,9 @@ import java.util.List;
 public record Cutscene(String id, String set, String next, int duration, CameraPath camera, List<Actor> actors, List<Line> lines,
                        List<Fade> fades, List<Title> titles, List<Action> actions) {
 
-    public enum ActorKind { HERO, EVOKER, ILLUSIONER, VILLAGER, PLAYER, DRAGON, CRYSTAL }
-    public enum Effect { SPELL, EXPLOSION, HIT, BURST, PORTAL }
+    public enum ActorKind { HERO, EVOKER, ILLUSIONER, VILLAGER, PLAYER, DRAGON, CRYSTAL,
+        WITCH, PILLAGER, VINDICATOR, WOLF, HORSE, ZOMBIE_VILLAGER }
+    public enum Effect { SPELL, EXPLOSION, HIT, BURST, PORTAL, HEART, HAPPY, SPLASH }
 
     public record Actor(String name, ActorKind kind, HeroType hero, int tick, Vec pos, float yaw) {}
     /** typing = true: герой «печатает» текст нотами; иначе звучит голос моба. */

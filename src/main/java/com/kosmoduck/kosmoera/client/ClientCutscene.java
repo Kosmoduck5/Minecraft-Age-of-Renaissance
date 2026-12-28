@@ -41,6 +41,14 @@ public final class ClientCutscene {
         return def != null;
     }
 
+    public static String sceneId() {
+        return def == null ? "" : def.id();
+    }
+
+    public static int sceneTick() {
+        return tick;
+    }
+
     static Cutscene current() {
         return def;
     }
@@ -106,6 +114,7 @@ public final class ClientCutscene {
         mc.options.hideGui = false;
         if (mc.getCameraEntity() != camera) mc.setCameraEntity(camera);
         moveCamera(tick, def.camera().isCut(tick));
+        mc.getToasts().clear(); // подсказки и достижения не должны лезть в кадр
         playVoices();
 
         skipHeld = mc.screen == null && mc.options.keyJump.isDown() ? skipHeld + 1 : 0;

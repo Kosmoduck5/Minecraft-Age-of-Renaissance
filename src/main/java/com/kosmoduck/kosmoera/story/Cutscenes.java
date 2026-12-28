@@ -8,7 +8,8 @@ public final class Cutscenes {
     public static final String TEST = "test";
     public static final String ANIM = "anim";
     private static final Map<String, Cutscene> ALL = Map.of(TEST, test(), ANIM, anim(),
-            Opening.BATTLE, Opening.battle(), Opening.MEETING, Opening.meeting());
+            Opening.BATTLE, Opening.battle(), Opening.MEETING, Opening.meeting(),
+            Opening.MONTAGE, Journey.montage(), Opening.VILLAGE, Journey.village());
 
     private Cutscenes() {}
 

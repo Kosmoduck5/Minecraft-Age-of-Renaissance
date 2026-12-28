@@ -1,0 +1,85 @@
+package com.kosmoduck.kosmoera.cutscene;
+
+import com.kosmoduck.kosmoera.story.Stage;
+import com.kosmoduck.kosmoera.story.Vec;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Общие инструменты строительства декораций. Координаты: вправо, вверх, вперёд. */
+class Builder3d {
+    /** Без обновления соседей: двери, кровати и фонари не отваливаются во время стройки. */
+    private static final int FLAGS = 2 | 16;
+
+    protected final ServerLevel level;
+    protected final Stage stage;
+    private final List<BlockPos> connectable = new ArrayList<>();
+
+    Builder3d(ServerLevel level, Stage stage) {
+        this.level = level;
+        this.stage = stage;
+    }
+
+    BlockPos pos(int r, int u, int f) {
+        return StageSets.pos(stage, r, u, f);
+    }
+
+    void set(int r, int u, int f, BlockState state) {
+        level.setBlock(pos(r, u, f), state, FLAGS);
+    }
+
+    void set(int r, int u, int f, Block block) {
+        set(r, u, f, block.defaultBlockState());
+    }
+
+    void fill(int r1, int u1, int f1, int r2, int u2, int f2, Block block) {
+        for (int r = r1; r <= r2; r++) {
+            for (int u = u1; u <= u2; u++) {
+                for (int f = f1; f <= f2; f++) set(r, u, f, block);
+            }
+        }
+    }
+
+    /** Блок, который должен соединиться с соседями (забор, решётка, панель). */
+    void link(int r, int u, int f, Block block) {
+        set(r, u, f, block);
+        connectable.add(pos(r, u, f));
+    }
+
+    void connect() {
+        for (BlockPos p : connectable) {
+            level.setBlock(p, Block.updateFromNeighbourShapes(level.getBlockState(p), level, p), 2);
+        }
+        connectable.clear();
+    }
+
+    /** Направление мира для «вправо/вперёд» на сцене с нулевым разворотом. */
+    static Direction toward(int right, int forward) {
+        if (Math.abs(right) > Math.abs(forward)) return right > 0 ? Direction.WEST : Direction.EAST;
+        return forward > 0 ? Direction.SOUTH : Direction.NORTH;
+    }
+
+    void tree(int r, int f, int height) {
+        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int u = height - 2; u <= height + 1; u++) {
+            int w = u >= height ? 1 : 2;
+            for (int a = -w; a <= w; a++) {
+                for (int b = -w; b <= w; b++) {
+                    if (Math.abs(a) + Math.abs(b) < w * 2) set(r + a, u, f + b, leaves);
+                }
+            }
+        }
+        for (int u = 0; u < height; u++) set(r, u, f, Blocks.OAK_LOG);
+    }
+
+    static int noise(int a, int b, int c) {
+        return Math.floorMod(a * 73428767 ^ b * 912931 ^ c * 42317861, 100);
+    }
+}

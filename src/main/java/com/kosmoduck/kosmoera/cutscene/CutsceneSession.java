@@ -14,6 +14,7 @@ import com.kosmoduck.kosmoera.network.Packets;
 import com.kosmoduck.kosmoera.registry.ModEntities;
 import com.kosmoduck.kosmoera.story.Cutscene;
 import com.kosmoduck.kosmoera.story.Gesture;
+import com.kosmoduck.kosmoera.story.Opening;
 import com.kosmoduck.kosmoera.story.Stage;
 import com.kosmoduck.kosmoera.story.Vec;
 import net.minecraft.core.BlockPos;
@@ -29,6 +30,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Wolf;
+import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -64,8 +67,14 @@ public final class CutsceneSession {
             this.level = player.getLevel();
             this.stage = new Stage(new Vec(player.getX(), player.getY(), player.getZ()), player.getYRot());
         } else {
-            this.level = player.server.getLevel(StageSets.DIMENSION);
-            this.stage = new Stage(StageSets.origin(def.set()), 0F);
+            Stage town = def.set().equals("town") ? TownData.get(player.server).real(player.server) : null;
+            if (town != null) {
+                this.level = player.server.overworld();
+                this.stage = town;
+            } else {
+                this.level = player.server.getLevel(StageSets.dimension(def.set()));
+                this.stage = new Stage(StageSets.origin(def.set()), 0F);
+            }
         }
     }
 
@@ -80,7 +89,8 @@ public final class CutsceneSession {
         }
         PlayerReturn.remember(player);
         ModNetwork.toPlayer(player, new Packets.Blackout(75));
-        StageSets.build(level, def.set());
+        // настоящий город уже построен; остальные декорации строятся заново
+        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) StageSets.build(level, def.set());
         // игрок висит зрителем над декорацией: прогружает её и никому не мешает
         player.setGameMode(GameType.SPECTATOR);
         Vec above = stage.toWorld(new Vec(0, 24, 0));
@@ -165,12 +175,19 @@ public final class CutsceneSession {
             case PLAYER -> ModEntities.HERO.get().create(level);
             case DRAGON -> ModEntities.DRAGON.get().create(level);
             case CRYSTAL -> null;
+            case WITCH -> EntityType.WITCH.create(level);
+            case PILLAGER -> EntityType.PILLAGER.create(level);
+            case VINDICATOR -> EntityType.VINDICATOR.create(level);
+            case WOLF -> EntityType.WOLF.create(level);
+            case HORSE -> EntityType.HORSE.create(level);
+            case ZOMBIE_VILLAGER -> EntityType.ZOMBIE_VILLAGER.create(level);
         };
         if (mob == null) return;
         if (mob instanceof HeroEntity hero) {
             if (actor.kind() == Cutscene.ActorKind.PLAYER) hero.setOwner(player.getUUID());
             else hero.setHero(actor.hero());
         }
+        if (mob instanceof Raider) mob.setAggressive(true);
         mob.addTag(ACTOR_TAG);
         mob.setNoAi(true);
         mob.setInvulnerable(true);
@@ -241,7 +258,15 @@ public final class CutsceneSession {
         } else if (action instanceof Cutscene.Sound sound) {
             player.playNotifySound(new SoundEvent(new ResourceLocation(sound.sound())), SoundSource.MASTER, 1F, sound.pitch());
         } else if (action instanceof Cutscene.Mode mode) {
-            if (actors.get(mode.actor()) instanceof DragonActor dragon) dragon.setMode(mode.mode());
+            Mob mob = actors.get(mode.actor());
+            if (mob instanceof DragonActor dragon) dragon.setMode(mode.mode());
+            else if (mob instanceof Wolf wolf) {
+                wolf.setTame(true);
+                wolf.setInSittingPose(true);
+            } else if (mob != null) {
+                // обычные мобы: 2 — вздрогнуть от удара, 3 — упасть
+                level.broadcastEntityEvent(mob, (byte) (mode.mode() == Opening.DYING ? 3 : 2));
+            }
         } else if (action instanceof Cutscene.Remove remove) {
             Mob mob = actors.remove(remove.actor());
             if (mob != null) mob.discard();
@@ -269,6 +294,12 @@ public final class CutsceneSession {
             case BURST -> {
                 particles(ParticleTypes.END_ROD, p, 0, 220, 0.6, 0.35);
                 particles(ParticleTypes.FLASH, p, 0, 3, 0.5, 0);
+            }
+            case HEART -> particles(ParticleTypes.HEART, p, 0.4, 8, 0.4, 0);
+            case HAPPY -> particles(ParticleTypes.HAPPY_VILLAGER, p, 0.6, 25, 0.5, 0);
+            case SPLASH -> {
+                particles(ParticleTypes.WITCH, p, 0.6, 60, 0.5, 0.1);
+                level.playSound(null, p.x(), p.y(), p.z(), SoundEvents.SPLASH_POTION_BREAK, SoundSource.PLAYERS, 1.5F, 1F);
             }
             case PORTAL -> {
                 particles(ParticleTypes.PORTAL, p, 0.5, 200, 0.6, 1.2);

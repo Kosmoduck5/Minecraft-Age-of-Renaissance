@@ -3,6 +3,11 @@ package com.kosmoduck.kosmoera.cutscene;
 import com.kosmoduck.kosmoera.KosmoEra;
 import com.kosmoduck.kosmoera.story.Cutscene;
 import com.kosmoduck.kosmoera.story.Cutscenes;
+import net.minecraft.server.MinecraftServer;
+import com.kosmoduck.kosmoera.veteran.VeteranEvents;
+import com.kosmoduck.kosmoera.story.Vec;
+import com.kosmoduck.kosmoera.story.Stage;
+import com.kosmoduck.kosmoera.story.Opening;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraftforge.event.TickEvent;
@@ -16,12 +21,15 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 import java.util.UUID;
 
 @Mod.EventBusSubscriber(modid = KosmoEra.MOD_ID)
 public final class CutsceneManager {
     private static final Map<UUID, CutsceneSession> SESSIONS = new HashMap<>();
+
+    private static final Map<UUID, Integer> WAITING = new HashMap<>();
 
     private CutsceneManager() {}
 
@@ -44,13 +52,15 @@ public final class CutsceneManager {
         CutsceneSession session = SESSIONS.remove(player.getUUID());
         if (session != null) {
             session.end();
-            PlayerReturn.restore(player);
+            finish(player);
         }
     }
 
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
-        if (event.phase != TickEvent.Phase.END || SESSIONS.isEmpty()) return;
+        if (event.phase != TickEvent.Phase.END) return;
+        if (!WAITING.isEmpty()) startWaiting(event.getServer());
+        if (SESSIONS.isEmpty()) return;
         for (Map.Entry<UUID, CutsceneSession> entry : new ArrayList<>(SESSIONS.entrySet())) {
             CutsceneSession session = entry.getValue();
             boolean valid = session.valid();
@@ -66,7 +76,7 @@ public final class CutsceneManager {
                 SESSIONS.put(entry.getKey(), following);
                 following.begin();
             } else {
-                PlayerReturn.restore(player);
+                finish(player);
             }
         }
     }
@@ -74,7 +84,52 @@ public final class CutsceneManager {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         // вышел посреди сцены: возвращаем туда, где был
-        if (event.getEntity() instanceof ServerPlayer player) PlayerReturn.restore(player);
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        PlayerReturn.restore(player);
+        TownData data = TownData.get(player.server);
+        if (!data.claimed && TownData.fresh(player.server)) {
+            // первый игрок нового мира смотрит опенинг
+            data.claimed = true;
+            data.setDirty();
+            PlayerReturn.setPending(player, true);
+        }
+        if (PlayerReturn.pending(player)) WAITING.put(player.getUUID(), 60);
+    }
+
+    /** Конец сцен: после первого опенинга — в город, иначе туда, откуда забрали. */
+    private static void finish(ServerPlayer player) {
+        if (!PlayerReturn.pending(player)) {
+            PlayerReturn.restore(player);
+            return;
+        }
+        PlayerReturn.setPending(player, false);
+        TownData data = TownData.get(player.server);
+        Stage town = data.real(player.server);
+        if (town == null) {
+            PlayerReturn.restore(player);
+            return;
+        }
+        if (!data.populated) {
+            new Town(player.server.overworld(), town).populate();
+            data.populated = true;
+            data.setDirty();
+        }
+        Vec at = town.toWorld(new Vec(0, 0, -9));
+        PlayerReturn.arrive(player, player.server.overworld(), at.x(), at.y(), at.z());
+        VeteranEvents.welcome(player);
+    }
+
+    private static void startWaiting(MinecraftServer server) {
+        for (Iterator<Map.Entry<UUID, Integer>> it = WAITING.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<UUID, Integer> entry = it.next();
+            ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+            if (player != null && entry.getValue() > 0) {
+                entry.setValue(entry.getValue() - 1);
+                continue;
+            }
+            it.remove();
+            if (player != null && !start(player, Opening.BATTLE)) PlayerReturn.setPending(player, false);
+        }
     }
 
     @SubscribeEvent
@@ -89,6 +144,7 @@ public final class CutsceneManager {
     public static void onServerStopping(ServerStoppingEvent event) {
         SESSIONS.values().forEach(CutsceneSession::end);
         SESSIONS.clear();
+        WAITING.clear();
     }
 
     /** Во время сцены игрока нельзя ранить (кроме /kill и пустоты). */

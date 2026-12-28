@@ -31,6 +31,29 @@ final class PlayerReturn {
         player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
     }
 
+    private static final String PENDING = "kosmoera:opening";
+
+    /** Опенинг начат и ещё не доведён до города. */
+    static boolean pending(ServerPlayer player) {
+        return player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getBoolean(PENDING);
+    }
+
+    static void setPending(ServerPlayer player, boolean value) {
+        CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        persisted.putBoolean(PENDING, value);
+        player.getPersistentData().put(Player.PERSISTED_NBT_TAG, persisted);
+    }
+
+    /** Конец первого опенинга: вместо старого места игрок получает управление на площади. */
+    static void arrive(ServerPlayer player, ServerLevel level, double x, double y, double z) {
+        CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
+        int mode = persisted.contains(KEY) ? persisted.getCompound(KEY).getInt("mode")
+                : player.gameMode.getGameModeForPlayer().getId();
+        persisted.remove(KEY);
+        player.teleportTo(level, x, y, z, 0F, 0F);
+        player.setGameMode(GameType.byId(mode));
+    }
+
     static void restore(ServerPlayer player) {
         CompoundTag persisted = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG);
         if (!persisted.contains(KEY)) return;

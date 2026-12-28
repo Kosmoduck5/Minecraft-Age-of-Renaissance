@@ -20,7 +20,10 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import net.minecraft.world.level.Level;
 
+import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /** Только для автотеста на GitHub (-Pcitest). В обычный jar не попадает. */
@@ -78,83 +81,62 @@ public final class SmokeTest {
         }
     }
 
+    /** Кадры опенинга: сцена -> тики, на которых снимать. */
+    private static final Map<String, int[]> SHOTS = Map.of(
+            "battle", new int[]{40, 110, 190, 290, 370, 410, 505, 600, 690, 800, 890, 910},
+            "meeting", new int[]{60, 150, 230, 310, 400, 480, 600, 730, 800},
+            "montage", new int[]{60, 100, 190, 290, 330, 420, 520, 640, 760, 860, 940, 1070, 1120},
+            "village", new int[]{40, 110, 210, 330, 420, 505});
+    private static final List<String> ORDER = List.of("battle", "meeting", "montage", "village");
+    private static int reached = -1;
+    private static int done;
+
     private static void step(Minecraft mc, int t) {
-        if (t == 20) {
-            server(mc, p -> {
-                p.setGameMode(GameType.CREATIVE);
-                p.server.setDifficulty(Difficulty.EASY, true);
-            });
+        String scene = ClientCutscene.sceneId();
+        if (!scene.isEmpty()) {
+            int index = ORDER.indexOf(scene);
+            if (index > reached) {
+                check(index == reached + 1, "scene skipped before " + scene);
+                reached = index;
+                System.out.println("smoke scene: " + scene);
+            }
+            int at = ClientCutscene.sceneTick();
+            for (int shotTick : SHOTS.getOrDefault(scene, new int[0])) {
+                if (at == shotTick) shot(mc, (index + 1) + "-" + scene + "-" + String.format("%04d", at));
+            }
+            done = 0;
+            return;
         }
-        if (t == 200) {
+        if (reached < ORDER.size() - 1) {
+            // между сценами пауза на загрузку; долгая тишина означает, что опенинг застрял
+            check(++done < 400, "opening stuck after scene index " + reached);
+            return;
+        }
+        done++;
+        if (done == 100) {
+            check(mc.level.dimension() == Level.OVERWORLD, "player not in the city: " + mc.level.dimension().location());
             check(mc.player.getInventory().armor.get(2).is(Items.NETHERITE_CHESTPLATE), "no netherite chestplate");
-            shot(mc, "01-kit");
-            server(mc, p -> command(mc, p, "kosmoera test"));
-        }
-        if (t == 260) check(ClientCutscene.isActive(), "cutscene did not start");
-        int[] frames = {60, 170, 270, 380, 470, 545, 640};
-        for (int i = 0; i < frames.length; i++) {
-            if (t == 200 + frames[i]) shot(mc, "0" + (2 + i) + "-scene");
-        }
-        if (t == 960) {
-            check(!ClientCutscene.isActive(), "cutscene did not finish");
-            check(mc.getCameraEntity() == mc.player, "camera not restored");
-            server(mc, p -> command(mc, p, "kosmoera heroes"));
-        }
-        if (t == 1040) {
-            shot(mc, "20-heroes");
+            shot(mc, "9-city-arrival");
             server(mc, p -> {
-                var heroes = p.getLevel().getEntitiesOfClass(HeroEntity.class, p.getBoundingBox().inflate(16));
-                check(heroes.size() == 9, "expected 9 heroes, got " + heroes.size());
+                var heroes = p.getLevel().getEntitiesOfClass(HeroEntity.class, p.getBoundingBox().inflate(40));
+                check(heroes.size() == 9, "expected 9 heroes in the city, got " + heroes.size());
                 HeroEntity near = heroes.stream()
-                        .min((a, b) -> Double.compare(a.distanceToSqr(p), b.distanceToSqr(p))).orElseThrow();
+                        .min((x, y) -> Double.compare(x.distanceToSqr(p), y.distanceToSqr(p))).orElseThrow();
+                p.teleportTo(near.getX(), near.getY(), near.getZ() - 3);
                 DialogueManager.start(p, near);
             });
         }
-        if (t == 1140) {
+        if (done == 200) {
             check(mc.screen instanceof DialogueScreen, "dialogue did not open");
-            shot(mc, "30-dialogue");
-        }
-        if (t == 1190) {
+            shot(mc, "9-dialogue");
+            server(mc, p -> {
+                p.setGameMode(GameType.SPECTATOR);
+                p.teleportTo(p.getLevel(), p.getX(), p.getY() + 30, p.getZ() - 22, 0F, 45F);
+            });
             mc.setScreen(null);
-            server(mc, p -> {
-                p.getLevel().getEntitiesOfClass(HeroEntity.class, p.getBoundingBox().inflate(32))
-                        .forEach(HeroEntity::discard);
-                command(mc, p, "kosmoera anim");
-            });
         }
-        int[] poses = {40, 70, 175, 235, 325, 400, 480, 575};
-        for (int i = 0; i < poses.length; i++) {
-            if (t == 1190 + poses[i]) shot(mc, "4" + i + "-anim");
-        }
-        if (t == 1250) check(ClientCutscene.isActive(), "animation scene did not start");
-        if (t == 1880) check(!ClientCutscene.isActive(), "animation scene did not finish");
-        if (t == 1885) server(mc, p -> command(mc, p, "kosmoera opening"));
-        if (t == 1900) {
-            server(mc, p -> {
-                StringBuilder levels = new StringBuilder();
-                p.server.levelKeys().forEach(k -> levels.append(k.location()).append(' '));
-                check(levels.toString().contains("kosmoera:stage"), "no stage dimension, levels: " + levels);
-            });
-        }
-        int start = 1885 + 55;
-        if (t == start + 40) {
-            check(ClientCutscene.isActive(), "battle did not start, client level "
-                    + mc.level.dimension().location() + ", spectator " + mc.player.isSpectator());
-        }
-        int[] battle = {60, 175, 290, 370, 410, 505, 590, 700, 800, 890};
-        for (int i = 0; i < battle.length; i++) {
-            if (t == start + battle[i]) shot(mc, "5" + i + "-battle");
-        }
-        int second = start + 960 + 55;
-        int[] meet = {60, 150, 230, 390, 590, 730, 800};
-        for (int i = 0; i < meet.length; i++) {
-            if (t == second + meet[i]) shot(mc, "6" + i + "-meeting");
-        }
-        if (t == second + 200) check(ClientCutscene.isActive(), "meeting scene did not start");
-        if (t == second + 1000) {
-            check(!ClientCutscene.isActive(), "opening did not finish");
-            check(mc.level.dimension() == net.minecraft.world.level.Level.OVERWORLD, "player not returned");
-            check(mc.player.isCreative(), "game mode not restored");
+        if (done == 320) shot(mc, "9-city-above");
+        if (done == 340) {
             System.out.println("SMOKE TEST PASSED");
             mc.stop();
         }
@@ -170,11 +152,6 @@ public final class SmokeTest {
                 fail(e.toString());
             }
         });
-    }
-
-    private static void command(Minecraft mc, ServerPlayer player, String command) {
-        mc.getSingleplayerServer().getCommands()
-                .performPrefixedCommand(player.createCommandSourceStack().withPermission(4), command);
     }
 
     private static void shot(Minecraft mc, String name) {

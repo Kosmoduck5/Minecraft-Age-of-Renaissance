@@ -68,5 +68,14 @@
   "cutscene.kosmoera.meeting.sunny": "The loneliness is over. We are together now!",
   "cutscene.kosmoera.meeting.title": "The Meeting",
   "cutscene.kosmoera.meeting.subtitle": "The start of a long road",
-  "command.kosmoera.no_stage": "The opening could not start. It needs a new world created with the mod."
+  "command.kosmoera.no_stage": "The opening could not start. It needs a new world created with the mod.",
+  "cutscene.kosmoera.montage.swamp": "Witches! Ari, cover me, I will flank!",
+  "cutscene.kosmoera.montage.desert": "Illagers in the sands. Hold the line!",
+  "cutscene.kosmoera.montage.plains": "New friends! And a fine trade on top.",
+  "cutscene.kosmoera.montage.find": "A weakness potion and a golden apple... This is the cure!",
+  "cutscene.kosmoera.montage.cured": "It worked! He is himself again!",
+  "cutscene.kosmoera.village.villager": "(It is them! The ones who gave us our homes back!)",
+  "cutscene.kosmoera.village.steve": "This is where we build our city.",
+  "cutscene.kosmoera.village.title": "15 years later",
+  "cutscene.kosmoera.village.subtitle": "The Age of Renaissance"
 }

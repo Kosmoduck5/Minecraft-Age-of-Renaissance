@@ -6,6 +6,8 @@ import static com.kosmoduck.kosmoera.story.Cutscene.ActorKind.*;
 public final class Opening {
     public static final String BATTLE = "battle";
     public static final String MEETING = "meeting";
+    public static final String MONTAGE = "montage";
+    public static final String VILLAGE = "village";
 
     /** Режимы актёра-Дракона. */
     public static final int FLY = 0, ROAR = 1, HURT = 2, DYING = 3, PERCH = 4;
@@ -59,15 +61,15 @@ public final class Opening {
                 .action(new Cutscene.Equip(320, "me", "mainhand", "minecraft:bow"))
                 .action(new Cutscene.Face(321, "me", v(-9, 9.8, 12)))
                 .action(new Cutscene.Pose(324, "me", Gesture.AIM_BOW, 62))
-                .action(new Cutscene.Arrow(368, "me", v(-9, 9.6, 12), 11))
-                .sound(368, "minecraft:entity.arrow.shoot", 1F)
+                .action(new Cutscene.Arrow(375, "me", v(-9, 9.6, 12), 17))
+                .sound(375, "minecraft:entity.arrow.shoot", 1F)
                 .cut(380, v(-3, 8, 5), v(-9, 9.5, 12))
                 .move(429, v(-2, 8.5, 4), v(-9, 9.5, 12))
-                .action(new Cutscene.Magic(381, v(-9, 9, 12), Cutscene.Effect.EXPLOSION))
-                .action(new Cutscene.Remove(381, "c1"))
+                .action(new Cutscene.Magic(393, v(-9, 9, 12), Cutscene.Effect.EXPLOSION))
+                .action(new Cutscene.Remove(393, "c1"))
                 // Дракон ранен и садится
-                .action(new Cutscene.Mode(386, "dragon", HURT))
-                .action(new Cutscene.Fly(384, "dragon", v(0, 8, 14), 46, 0))
+                .action(new Cutscene.Mode(398, "dragon", HURT))
+                .action(new Cutscene.Fly(398, "dragon", v(0, 8, 14), 32, 0))
                 .cut(430, v(-10, 4, -1), v(0, 3, 9))
                 .move(529, v(-8, 3, 1), v(0, 2.5, 9))
                 .action(new Cutscene.Fly(432, "dragon", v(0, 2.2, 11), 50, 0))
@@ -79,8 +81,8 @@ public final class Opening {
                 .action(new Cutscene.Mode(515, "dragon", PERCH))
                 // ближний бой
                 .action(new Cutscene.Walk(512, "me", v(0, 0, 5.2), 26))
-                .cut(530, v(5.5, 2, 2.5), v(0, 1.8, 7))
-                .move(639, v(3.5, 2.6, 1.5), v(0, 2.2, 8))
+                .cut(530, v(-5.5, 2, 2.5), v(0, 1.8, 7))
+                .move(639, v(-3.5, 2.6, 1.5), v(0, 2.2, 8))
                 .action(new Cutscene.Face(540, "me", v(0, 2, 11)))
                 .action(new Cutscene.Pose(542, "me", Gesture.STRIKE, 96));
         for (int t = 551; t < 620; t += 16) {
@@ -142,7 +144,7 @@ public final class Opening {
 
     static Cutscene meeting() {
         String k = "cutscene.kosmoera.meeting.";
-        Cutscene.Builder b = new Cutscene.Builder(MEETING, 860).inSet("hall", null)
+        Cutscene.Builder b = new Cutscene.Builder(MEETING, 860).inSet("hall", MONTAGE)
                 .fade(0, 30, 1F, 0F)
                 // зал крепости, каждый занят своим делом
                 .cut(0, v(-8, 6, -7), v(2, 2, 6))
@@ -167,8 +169,8 @@ public final class Opening {
                     .action(new Cutscene.Pose(88 + i, all[i], Gesture.SURPRISE, 40));
         }
         // игрок выходит из портала
-        b.cut(100, v(2.5, 2.6, 0.5), v(0, 2.4, 6))
-                .move(189, v(1.2, 2.2, 1), v(0, 2, 4))
+        b.cut(100, v(2.8, 2.8, -1.8), v(0, 2.2, 6))
+                .move(189, v(1.8, 2.4, -1.2), v(0, 1.8, 4))
                 .mob("me", PLAYER, 110, v(0, 0.6, 6), 180)
                 .action(new Cutscene.Magic(110, v(0, 2, 6), Cutscene.Effect.PORTAL))
                 .action(new Cutscene.Equip(111, "me", "chest", "minecraft:iron_chestplate"))

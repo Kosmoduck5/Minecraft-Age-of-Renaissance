@@ -68,5 +68,14 @@
   "cutscene.kosmoera.meeting.sunny": "Одиночество кончилось. Теперь мы вместе!",
   "cutscene.kosmoera.meeting.title": "Встреча",
   "cutscene.kosmoera.meeting.subtitle": "Начало большого пути",
-  "command.kosmoera.no_stage": "Опенинг не запустился. Нужен новый мир, созданный с модом, и свободный игрок."
+  "command.kosmoera.no_stage": "Опенинг не запустился. Нужен новый мир, созданный с модом, и свободный игрок.",
+  "cutscene.kosmoera.montage.swamp": "Ведьмы! Ари, прикрой, я зайду сбоку!",
+  "cutscene.kosmoera.montage.desert": "Разбойники в песках. Держим строй!",
+  "cutscene.kosmoera.montage.plains": "Новые друзья! И хороший обмен в придачу.",
+  "cutscene.kosmoera.montage.find": "Зелье слабости и золотое яблоко... Это же лекарство!",
+  "cutscene.kosmoera.montage.cured": "Получилось! Он снова человек!",
+  "cutscene.kosmoera.village.villager": "(Это они! Те, что вернули нам дома!)",
+  "cutscene.kosmoera.village.steve": "Здесь и построим наш город.",
+  "cutscene.kosmoera.village.title": "15 лет спустя",
+  "cutscene.kosmoera.village.subtitle": "Эпоха Возрождения"
 }
