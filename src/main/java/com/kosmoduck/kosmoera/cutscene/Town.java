@@ -118,6 +118,12 @@ final class Town extends Builder3d {
             }
         }
         set(cr, 8, cf, wall);
+        for (int i = 0; i <= 3; i++) {
+            int w = 4 - i;
+            for (int a : new int[]{-w, w}) {
+                for (int c : new int[]{-w, w}) joinLater(cr + a, 4 + i, cf + c);
+            }
+        }
         // дверь и крыльцо
         int doorR = cr + dr * 3, doorF = cf + df * 3;
         set(doorR, 0, doorF, Blocks.OAK_DOOR.defaultBlockState().setValue(DoorBlock.FACING, out.getOpposite()));
@@ -128,8 +134,7 @@ final class Town extends Builder3d {
         // кровать, рабочее место, свет
         Direction head = toward(1, 0);
         set(cr, 0, cf - 2, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, head).setValue(BedBlock.PART, BedPart.FOOT));
-        set(cr + 1, 0, cf - 2, Blocks.AIR);
-        set(cr - 1, 0, cf - 2, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, head).setValue(BedBlock.PART, BedPart.HEAD));
+        set(cr + 1, 0, cf - 2, Blocks.RED_BED.defaultBlockState().setValue(BedBlock.FACING, head).setValue(BedBlock.PART, BedPart.HEAD));
         set(cr - dr * 2 - df * 2, 0, cf - df * 2 + dr * 2, work);
         set(cr, 3, cf, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
         set(cr, 4, cf, wall);

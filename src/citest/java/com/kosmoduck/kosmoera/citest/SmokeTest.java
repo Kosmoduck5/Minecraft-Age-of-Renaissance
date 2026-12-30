@@ -3,6 +3,7 @@ package com.kosmoduck.kosmoera.citest;
 import com.kosmoduck.kosmoera.KosmoEra;
 import com.kosmoduck.kosmoera.client.ClientCutscene;
 import com.kosmoduck.kosmoera.client.DialogueScreen;
+import com.kosmoduck.kosmoera.client.HeroSkins;
 import com.kosmoduck.kosmoera.dialogue.DialogueManager;
 import com.kosmoduck.kosmoera.entity.HeroEntity;
 import net.minecraft.client.Minecraft;
@@ -117,6 +118,7 @@ public final class SmokeTest {
             check(mc.level.dimension() == Level.OVERWORLD, "player not in the city: " + mc.level.dimension().location());
             check(mc.player.getInventory().armor.get(2).is(Items.NETHERITE_CHESTPLATE), "no netherite chestplate");
             shot(mc, "9-city-arrival");
+            check(HeroSkins.missing() == 0, "hero skins missing: " + HeroSkins.missing());
             server(mc, p -> {
                 var heroes = p.getLevel().getEntitiesOfClass(HeroEntity.class, p.getBoundingBox().inflate(40));
                 check(heroes.size() == 9, "expected 9 heroes in the city, got " + heroes.size());

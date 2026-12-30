@@ -53,6 +53,11 @@ class Builder3d {
         connectable.add(pos(r, u, f));
     }
 
+    /** Обновить форму уже поставленного блока после стройки. */
+    void joinLater(int r, int u, int f) {
+        connectable.add(pos(r, u, f));
+    }
+
     void connect() {
         for (BlockPos p : connectable) {
             level.setBlock(p, Block.updateFromNeighbourShapes(level.getBlockState(p), level, p), 2);
