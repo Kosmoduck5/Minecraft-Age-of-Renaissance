@@ -110,11 +110,15 @@ class Builder3d {
      */
     static int hillHeight(int r, int f, double d, int core, int rim, int height, double roll, int seed) {
         if (d <= core) return 0;
-        double k = Terrain.smooth((d - core) / (rim - core - 4));
+        // начало склона едва заметное, круто только у самого края
+        double k = Math.pow(Math.max(0, Math.min(1, (d - core) / (rim - core - 4))), 1.6);
         double fade = Terrain.smooth((d - core) / 9);
         double bumps = (Terrain.value(r, f, 13, seed) - 0.5) * roll + (Terrain.value(r, f, 6, seed + 1) - 0.5) * roll * 0.4;
         double ridges = (Terrain.value(r, f, 21, seed + 2) - 0.5) * height * 0.7 * k;
-        return (int) Math.max(0, Math.round(k * height + bumps * fade + ridges));
+        // где-то пологие увалы, где-то высокие гряды — не ровная чаша; у края не ниже 8, чтобы скрыть пустоту
+        double side = 0.5 + Terrain.value(r, f, 34, seed + 3);
+        double edge = d > rim - 8 ? 8 : 0;
+        return (int) Math.max(edge, Math.max(0, Math.round(k * height * side + bumps * fade + ridges * k)));
     }
 
     static int noise(int a, int b, int c) {

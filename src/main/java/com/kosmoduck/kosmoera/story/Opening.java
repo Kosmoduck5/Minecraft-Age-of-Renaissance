@@ -181,8 +181,11 @@ public final class Opening {
                 .action(new Cutscene.Equip(878, "me", "mainhand", "minecraft:bucket"));
 
         // 5. второй столб: выстрел из лука
-        b.cut(900, v(9.5, 2.8, -3.5), v(24, 22, 17))
-                .move(955, v(10.6, 2.6, -2.2), v(26, 26, 18))
+        // крупно: натягивает лук, потом общий план с целью и сам взрыв сверху
+        b.cut(900, v(7, 1.9, -3), v(14, 2.6, 2))
+                .move(929, v(7.6, 1.8, -2.4), v(14, 3, 2.5))
+                .cut(930, v(4, 1.6, -9), v(17, 9, 8))
+                .move(957, v(5, 1.6, -8), v(18, 11, 10))
                 .action(new Cutscene.Fly(900, "me", v(12, 0, 0), 1, 0))
                 .action(new Cutscene.Equip(900, "me", "mainhand", "minecraft:bow"))
                 .action(new Cutscene.Face(902, "me", v(26, 26.6, 18)))
@@ -190,15 +193,15 @@ public final class Opening {
                 .action(new Cutscene.Fly(906, "dragon", v(34, 24, -6), 90, 0))
                 .action(new Cutscene.Arrow(956, "me", v(26, 26.8, 18), 18))
                 .sound(956, "minecraft:entity.arrow.shoot", 1F)
-                .cut(958, v(17, 20, 6), v(26, 26.5, 18))
-                .move(1029, v(13, 18, 2), v(26, 26, 18))
+                .cut(958, v(15, 33, 5), v(26, 26.5, 18))
+                .move(1029, v(19, 31, 7), v(26, 26.5, 18))
                 .action(new Cutscene.Magic(975, v(26, 27, 18), Cutscene.Effect.EXPLOSION))
                 .action(new Cutscene.Remove(975, "c2"));
 
         // 6. третий столб: эндер-жемчуг
-        b.cut(1030, v(-4, 4, 10), v(5, 12, 28))
-                .move(1059, v(-3, 4, 12), v(5, 15, 30))
-                .move(1093, v(-9, 20, 18), v(6, 31, 34))
+        b.cut(1030, v(-5, 2.2, 9), v(5, 5, 24))
+                .move(1059, v(-5, 3, 10), v(5, 9, 27))
+                .move(1093, v(-12, 36, 20), v(6, 31, 34))
                 .action(new Cutscene.Fly(1030, "me", v(4, 0, 18), 1, 0))
                 .action(new Cutscene.Equip(1030, "me", "mainhand", "minecraft:ender_pearl"))
                 .action(new Cutscene.Face(1032, "me", v(6, 31, 34)))
@@ -227,29 +230,29 @@ public final class Opening {
                 .action(new Cutscene.Magic(1156, v(0, 0, 12), Cutscene.Effect.TELEPORT));
 
         // 7. оставшиеся кристаллы: три выстрела подряд
-        b.cut(1180, v(3.5, 2.4, 8), v(-8, 24, 40))
-                .move(1209, v(3, 2.4, 9), v(-8, 30, 40))
+        b.cut(1180, v(4, 1.8, 10), v(-1, 2.4, 14))
+                .move(1209, v(3.4, 1.8, 10.4), v(-1.4, 2.8, 15))
                 .action(new Cutscene.Equip(1180, "me", "mainhand", "minecraft:bow"))
                 .action(new Cutscene.Face(1181, "me", v(-8, 34.6, 40)))
                 .action(new Cutscene.Pose(1182, "me", Gesture.AIM_BOW, 110))
                 .action(new Cutscene.Arrow(1196, "me", v(-8, 34.8, 40), 18))
                 .sound(1196, "minecraft:entity.arrow.shoot", 1F)
-                .cut(1210, v(-1, 31, 28), v(-8, 34.5, 40))
-                .move(1229, v(-2, 32, 30), v(-8, 34.5, 40))
+                .cut(1210, v(2, 41, 28), v(-8, 34.5, 40))
+                .move(1229, v(0, 40, 30), v(-8, 34.5, 40))
                 .action(new Cutscene.Magic(1216, v(-8, 35, 40), Cutscene.Effect.EXPLOSION))
                 .action(new Cutscene.Remove(1216, "c4"))
                 .action(new Cutscene.Face(1222, "me", v(38, 24.6, 2)))
                 .action(new Cutscene.Arrow(1230, "me", v(38, 24.8, 2), 18))
                 .sound(1230, "minecraft:entity.arrow.shoot", 1.05F)
-                .cut(1236, v(26, 22, -8), v(38, 25, 2))
-                .move(1263, v(28, 23, -7), v(38, 25, 2))
+                .cut(1236, v(28, 30, -7), v(38, 24.5, 2))
+                .move(1263, v(29, 30, -5), v(38, 24.5, 2))
                 .action(new Cutscene.Magic(1250, v(38, 25, 2), Cutscene.Effect.EXPLOSION))
                 .action(new Cutscene.Remove(1250, "c5"))
                 .action(new Cutscene.Face(1256, "me", v(-36, 28.6, 24)))
                 .action(new Cutscene.Arrow(1264, "me", v(-36, 28.8, 24), 18))
                 .sound(1264, "minecraft:entity.arrow.shoot", 1.1F)
-                .cut(1270, v(-22, 26, 12), v(-36, 29, 24))
-                .move(1294, v(-24, 27, 14), v(-36, 29, 24))
+                .cut(1270, v(-24, 35, 13), v(-36, 28.5, 24))
+                .move(1294, v(-26, 34, 15), v(-36, 28.5, 24))
                 .action(new Cutscene.Magic(1284, v(-36, 29, 24), Cutscene.Effect.EXPLOSION))
                 .action(new Cutscene.Remove(1284, "c6"));
 

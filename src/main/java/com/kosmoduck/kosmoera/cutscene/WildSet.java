@@ -12,8 +12,8 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 /** Четыре больших уголка мира для монтажа приключений: болото, пустыня, лесная равнина и снега. */
 final class WildSet extends Builder3d {
     /** Ровная площадка для действия и край мира, за которым уже ничего не видно. */
-    private static final int CORE = 15;
-    private static final int RIM = 60;
+    private static final int CORE = 17;
+    private static final int RIM = 72;
 
     WildSet(ServerLevel level, Stage stage) {
         super(level, stage);
@@ -40,7 +40,11 @@ final class WildSet extends Builder3d {
                 if (r * r + f * f > RIM * RIM) continue;
                 int h = height(r, f, peak, roll, seed);
                 fill(cr + r, h - 5, cf + f, cr + r, h - 2, cf + f, under);
-                set(cr + r, h - 1, cf + f, top);
+                // на склонах зелени мох: бока ступенек тоже зелёные, а не земляные
+                boolean slope = top == Blocks.GRASS_BLOCK && h > 0
+                        && Math.min(Math.min(height(r - 1, f, peak, roll, seed), height(r + 1, f, peak, roll, seed)),
+                        Math.min(height(r, f - 1, peak, roll, seed), height(r, f + 1, peak, roll, seed))) < h;
+                set(cr + r, h - 1, cf + f, slope ? Blocks.MOSS_BLOCK : top);
             }
         }
     }

@@ -68,6 +68,7 @@ public final class ClientCutscene {
         oldCameraType = mc.options.getCameraType();
         oldHideGui = mc.options.hideGui;
         tick = 0;
+        serverTick = 0;
         skipHeld = 0;
         outro = 0;
         moveCamera(0, true);
@@ -98,6 +99,12 @@ public final class ClientCutscene {
         if (mc.player != null) mc.setCameraEntity(mc.player);
     }
 
+    private static int serverTick;
+
+    static void sync(int tick) {
+        serverTick = tick;
+    }
+
     static void clientTick() {
         Minecraft mc = Minecraft.getInstance();
         if (!isActive()) {
@@ -109,6 +116,8 @@ public final class ClientCutscene {
             return;
         }
         if (mc.isPaused()) return;
+        // сервер сообщает тик каждые 5; убежали дальше — ждём
+        if (tick > serverTick + 9 && tick < def.duration()) return;
 
         freeze(mc.player);
         mc.options.setCameraType(CameraType.FIRST_PERSON);

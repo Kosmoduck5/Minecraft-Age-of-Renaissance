@@ -260,8 +260,8 @@ public final class Journey {
     static Cutscene city() {
         return new Cutscene.Builder(Opening.CITY, 560).inSet("city", null)
                 .fade(0, 30, 1F, 0F)
-                .cut(0, v(0, 52, -118), v(0, 0, -12))
-                .move(129, v(0, 40, -64), v(0, 3, 8))
+                .cut(0, v(0, 46, -88), v(0, 0, -6))
+                .move(129, v(0, 36, -54), v(0, 3, 10))
                 .cut(130, v(-26, 26, 30), v(0, 17, 64))
                 .move(219, v(-8, 28, 34), v(0, 17, 64))
                 .cut(220, v(-26, 15, 18), v(-50, 4, 40))

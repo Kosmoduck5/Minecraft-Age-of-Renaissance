@@ -28,7 +28,7 @@ final class Town extends Builder3d {
                 if (r * r + f * f > rim * rim) continue;
                 int h = hillHeight(r, f, Math.sqrt(r * r + f * f), core, rim, peak, 8, 97);
                 fill(r, h - 5, f, r, h - 2, f, Blocks.DIRT);
-                set(r, h - 1, f, Blocks.GRASS_BLOCK);
+                set(r, h - 1, f, h > 0 ? Blocks.MOSS_BLOCK : Blocks.GRASS_BLOCK);
             }
         }
         for (int gr = -rim; gr <= rim; gr += 6) {

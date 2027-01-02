@@ -55,6 +55,21 @@ public final class Packets {
         }
     }
 
+    /** Сколько тиков сцены прошло на сервере. */
+    public record Sync(int tick) {
+        static void encode(Sync m, FriendlyByteBuf b) {
+            b.writeVarInt(m.tick);
+        }
+
+        static Sync decode(FriendlyByteBuf b) {
+            return new Sync(b.readVarInt());
+        }
+
+        static void handle(Sync m, Supplier<NetworkEvent.Context> ctx) {
+            onClient(ctx, () -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientPackets.sync(m.tick)));
+        }
+    }
+
     /** Чёрный экран, пока грузится декорация следующей сцены. */
     public record Blackout(int ticks) {
         static void encode(Blackout m, FriendlyByteBuf b) {

@@ -157,6 +157,15 @@ public final class CutsceneSession {
         spins.entrySet().removeIf(e -> spin(e.getKey(), e.getValue()));
         breaths.removeIf(this::breathe);
         if (tick % 2 == 0) beams();
+        // за жемчугом тянется след, иначе в небе его не разглядеть
+        for (Entity e : arrows.keySet()) {
+            if (e instanceof ThrownEnderpearl) {
+                level.sendParticles(player, ParticleTypes.PORTAL, true, e.getX(), e.getY(), e.getZ(), 14, 0.15, 0.15, 0.15, 0.4);
+                level.sendParticles(player, ParticleTypes.END_ROD, true, e.getX(), e.getY(), e.getZ(), 2, 0.05, 0.05, 0.05, 0.01);
+            }
+        }
+        // камера не должна убегать вперёд, если сервер занят стройкой
+        if (tick % 5 == 0) ModNetwork.toPlayer(player, new Packets.Sync(tick));
         return ++tick >= def.duration();
     }
 

@@ -27,6 +27,7 @@ public final class ModNetwork {
         CHANNEL.registerMessage(5, Packets.ChooseOption.class, Packets.ChooseOption::encode, Packets.ChooseOption::decode, Packets.ChooseOption::handle, toServer);
         CHANNEL.registerMessage(6, Packets.LeaveDialogue.class, Packets.LeaveDialogue::encode, Packets.LeaveDialogue::decode, Packets.LeaveDialogue::handle, toServer);
         CHANNEL.registerMessage(7, Packets.Blackout.class, Packets.Blackout::encode, Packets.Blackout::decode, Packets.Blackout::handle, toClient);
+        CHANNEL.registerMessage(8, Packets.Sync.class, Packets.Sync::encode, Packets.Sync::decode, Packets.Sync::handle, toClient);
     }
 
     public static void toPlayer(ServerPlayer player, Object message) {

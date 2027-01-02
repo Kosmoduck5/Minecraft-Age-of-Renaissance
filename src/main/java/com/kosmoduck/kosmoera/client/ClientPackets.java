@@ -17,6 +17,10 @@ public final class ClientPackets {
         ClientCutscene.stop();
     }
 
+    public static void sync(int tick) {
+        ClientCutscene.sync(tick);
+    }
+
     public static void blackout(int ticks) {
         ClientCutscene.outro = ticks;
     }
