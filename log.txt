@@ -1,0 +1,38 @@
+Downloading: https://resources.download.minecraft.net/38/3823be0610bf07a50494227faaa32e1c24e029c9 Asset: minecraft/sounds/block/smoker/smoker1.ogg
+Downloading: https://resources.download.minecraft.net/48/48febffe0acaccd3075fb2224131813567792a39 Asset: minecraft/sounds/block/smoker/smoker2.ogg
+Downloading: https://resources.download.minecraft.net/0b/0b193a63393d447054165c3f9c19dbc288b0d5f1 Asset: minecraft/sounds/block/smoker/smoker3.ogg
+Downloading: https://resources.download.minecraft.net/1e/1e23183e9b9325a13ab09f182d39c58601c7078c Asset: minecraft/sounds/block/smoker/smoker4.ogg
+Downloading: https://resources.download.minecraft.net/b6/b68f15789dba02714352f90f2f3f2f966a4360bd Asset: minecraft/sounds/block/smoker/smoker5.ogg
+[17:12:08] [kosmoera-skins/INFO] [co.ko.ko.KosmoEra/]: Hero skins are ready
+smoke screen: net.minecraft.client.gui.screens.TitleScreen
+smoke screen: net.minecraft.client.gui.screens.worldselection.CreateWorldScreen
+smoke screen: net.minecraft.client.gui.screens.ConfirmScreen
+smoke screen: net.minecraft.client.gui.screens.LevelLoadingScreen
+[17:13:10] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2042ms or 40 ticks behind
+[17:13:21] [Server thread/INFO] [co.ko.ko.KosmoEra/]: kosmoera set arena ready in 3008 ms
+[17:13:22] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[New World]'/kosmoera:stage
+[17:13:22] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[New World]'/kosmoera:stage_day
+[17:13:25] [Server thread/INFO] [co.ko.ko.KosmoEra/]: kosmoera city built
+smoke scene: battle
+[17:13:27] [Server thread/WARN] [minecraft/MinecraftServer]: Can't keep up! Is the server overloaded? Running 2451ms or 49 ticks behind
+[17:15:17] [Server thread/INFO] [co.ko.ko.KosmoEra/]: kosmoera set hall ready in 210 ms
+smoke scene: meeting
+[17:16:05] [Server thread/INFO] [co.ko.ko.KosmoEra/]: kosmoera set swamp ready in 845 ms
+[17:16:05] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[New World]'/kosmoera:stage
+[17:16:05] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[New World]'/kosmoera:stage_day
+smoke scene: montage
+[17:16:20] [Server thread/INFO] [co.ko.ko.KosmoEra/]: kosmoera set desert ready in 548 ms
+smoke scene: montage2
+[17:16:36] [Server thread/INFO] [co.ko.ko.KosmoEra/]: kosmoera set plains ready in 590 ms
+smoke scene: montage3
+[17:16:52] [Server thread/INFO] [co.ko.ko.KosmoEra/]: kosmoera set igloo ready in 648 ms
+smoke scene: montage4
+[17:17:19] [Server thread/INFO] [co.ko.ko.KosmoEra/]: kosmoera set village ready in 792 ms
+smoke scene: village
+[17:17:48] [Server thread/INFO] [co.ko.ko.KosmoEra/]: kosmoera set city ready in 17 ms
+[17:17:48] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[New World]'/kosmoera:stage
+[17:17:48] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[New World]'/kosmoera:stage_day
+smoke scene: city
+smoke spar health: 13.0274515
+[17:19:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[New World]'/kosmoera:stage
+[17:19:24] [Server thread/INFO] [minecraft/MinecraftServer]: Saving chunks for level 'ServerLevel[New World]'/kosmoera:stage_day
