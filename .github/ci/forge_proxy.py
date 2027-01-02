@@ -9,7 +9,8 @@ import urllib.request
 FORGE = 'https://maven.minecraftforge.net/'
 CENTRAL = 'https://repo1.maven.org/maven2/'
 STORE = os.path.expanduser('~/.forge-proxy')
-FORGE_ONLY = ('net/minecraftforge/', 'cpw/', 'de/oceanlabs/')
+# net/jodah: версии 0.8.x есть только у Forge, на Maven Central лишь старые
+FORGE_ONLY = ('net/minecraftforge/', 'cpw/', 'de/oceanlabs/', 'net/jodah/')
 missing = set()
 
 
@@ -78,5 +79,11 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+
+# старые списки версий могли прийти не из того источника
+for folder, _, files in os.walk(os.path.join(STORE, 'net', 'jodah')):
+    for name in files:
+        if name.startswith('maven-metadata.xml'):
+            os.remove(os.path.join(folder, name))
 
 http.server.ThreadingHTTPServer(('127.0.0.1', 8099), Handler).serve_forever()
