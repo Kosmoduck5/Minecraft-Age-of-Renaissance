@@ -88,6 +88,37 @@ public final class Poses {
                 p.set(R_SHIN, 2.1F * tuck, 0, 0).set(L_SHIN, 2.2F * tuck, 0, 0);
                 p.rot[HEAD][0] += 0.45F * tuck;
             }
+            // замах из-за плеча и бросок
+            case THROW -> {
+                float back = ease(clamp(t / 7F));
+                float go = ease(clamp((t - 8F) / 5F));
+                p.set(R_ARM, lerp(-0.2F, -2.9F, back) + go * 2.2F, -0.1F, 0.15F);
+                p.set(R_FORE, -1.2F * back + go * 1.1F, 0, 0);
+                p.set(L_ARM, -1.2F, 0.2F, -0.1F);
+                p.lean = -0.12F * back + 0.35F * go;
+                p.set(R_THIGH, 0.3F, 0, 0.05F).set(L_THIGH, -0.35F, 0, -0.05F);
+            }
+            // удар в прыжке: оружие над головой двумя руками и рубящий замах вниз
+            case LEAP -> {
+                float up = ease(clamp(t / 8F));
+                float down = ease(clamp((t - 11F) / 4F));
+                float arm = lerp(-0.4F, -3.0F, up) + down * 2.4F;
+                p.set(R_ARM, arm, -0.25F, 0).set(L_ARM, arm, 0.25F, 0);
+                p.set(R_FORE, -0.5F * (1 - down), 0, 0).set(L_FORE, -0.5F * (1 - down), 0, 0);
+                p.lean = -0.25F * up + 0.6F * down;
+                p.set(R_THIGH, -0.9F, 0, 0).set(L_THIGH, -0.2F, 0, 0);
+                p.set(R_SHIN, 1.4F, 0, 0).set(L_SHIN, 1.1F, 0, 0);
+            }
+            // отлетел от удара: на спине, потом поднимается
+            case KNOCKED -> {
+                float k = ease(clamp(t / 7F)) * (1 - ease(clamp((t - 30F) / 14F)));
+                p.lean = -1.5F * k;
+                p.lift = -10F * k;
+                p.set(R_ARM, -0.5F * k, 0, 1.4F * k).set(L_ARM, -0.5F * k, 0, -1.4F * k);
+                p.set(R_THIGH, -0.5F * k, 0, 0.15F * k).set(L_THIGH, -0.2F * k, 0, -0.15F * k);
+                p.set(R_SHIN, 0.9F * k, 0, 0).set(L_SHIN, 0.3F * k, 0, 0);
+                p.rot[HEAD][0] += 0.4F * k;
+            }
         }
         return p;
     }

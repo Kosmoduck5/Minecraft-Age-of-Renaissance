@@ -15,6 +15,10 @@ import net.minecraft.world.level.block.EndPortalFrameBlock;
 import net.minecraft.world.level.block.LanternBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.ChorusFlowerBlock;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /** Декорации в отдельном измерении. Строятся заново перед каждой сценой. Координаты: вправо, вверх, вперёд. */
 final class StageSets {
@@ -37,11 +41,24 @@ final class StageSets {
     /** У каждой декорации своё место, чтобы они не мешали друг другу. */
     static Vec origin(String set) {
         double forward = switch (set) {
-            case "arena", "wild" -> 0.5;
-            case "hall" -> 512.5;
-            default -> 1024.5;
+            case "arena", "swamp" -> 0.5;
+            case "hall", "desert" -> 768.5;
+            case "plains" -> 1536.5;
+            case "igloo" -> 2304.5;
+            default -> 3072.5;
         };
         return new Vec(0.5, 100, forward);
+    }
+
+    /** Где внутри декорации идёт действие: над этой точкой висит игрок, пока идёт сцена. */
+    static Vec center(String set) {
+        return switch (set) {
+            case "swamp" -> new Vec(32, 0, -32);
+            case "desert" -> new Vec(-32, 0, -32);
+            case "plains" -> new Vec(32, 0, 32);
+            case "igloo" -> new Vec(-32, 0, 32);
+            default -> new Vec(0, 0, 0);
+        };
     }
 
     static void build(ServerLevel level, String set) {
@@ -49,8 +66,8 @@ final class StageSets {
         switch (set) {
             case "arena" -> new StageSets(level, at).arena();
             case "hall" -> new StageSets(level, at).hall();
-            case "wild" -> new WildSet(level, at).build();
-            default -> new Town(level, at).build();
+            case "village" -> new Town(level, at).buildOnHills();
+            default -> new WildSet(level, at).build(set);
         }
     }
 
@@ -79,28 +96,45 @@ final class StageSets {
         }
     }
 
-    /** Остров Края: обсидиановые столбы с кристаллами и фонтан выхода в центре. */
+    /**
+     * Остров Края в настоящем размере: неровный край и свод снизу, десять обсидиановых столбов
+     * по кругу (два с решётками), фонтан выхода и дальние островки с хорусом.
+     */
     private void arena() {
-        clear(23, 6, 16, 0);
-        for (int r = -23; r <= 23; r++) {
-            for (int f = -23; f <= 23; f++) {
-                double d = Math.sqrt(r * r + f * f) + noise(r / 3, 0, f / 3) / 40.0;
-                if (d > 22) continue;
-                int depth = (int) Math.max(1, (22 - d) / 4);
-                for (int u = -depth; u <= -1; u++) set(r, u, f, Blocks.END_STONE);
+        final int edge = 62;
+        // только то, что менялось по ходу боя: фонтан и столб из блоков
+        for (int r = -7; r <= 7; r++) {
+            for (int f = -7; f <= 7; f++) {
+                for (int u = 0; u <= 7; u++) set(r, u, f, Blocks.AIR);
             }
         }
-        int[][] pillars = {{-9, 12, 9}, {11, 8, 12}, {0, 17, 10}, {-15, -4, 8}, {15, -5, 11}, {-7, -15, 7}, {9, -14, 9}};
+        for (int u = 0; u <= 24; u++) set(-24, u, 10, Blocks.AIR);
+        for (int r = -edge - 4; r <= edge + 4; r++) {
+            for (int f = -edge - 4; f <= edge + 4; f++) {
+                double d = Math.sqrt(r * r + f * f) + (Terrain.value(r, f, 9, 1) - 0.5) * 12;
+                if (d > edge) continue;
+                int top = d > 40 ? (int) Math.round(Math.max(0, Terrain.value(r, f, 11, 2) - 0.45) * 9
+                        * Math.min(1, (d - 40) / 8)) : 0;
+                int depth = (int) Math.min(16, Math.max(2, (edge - d) / 3 + Terrain.value(r, f, 6, 3) * 5));
+                for (int u = -depth; u < top; u++) set(r, u, f, Blocks.END_STONE);
+            }
+        }
+        // {вправо, вперёд, высота, радиус, клетка}
+        int[][] pillars = {{-24, 14, 22, 3, 1}, {26, 18, 26, 3, 0}, {6, 36, 30, 3, 0}, {-8, 40, 34, 4, 0},
+                {38, 2, 24, 3, 0}, {-36, 24, 28, 3, 0}, {24, -18, 18, 2, 0}, {-38, -6, 20, 3, 1},
+                {-26, -24, 16, 2, 0}, {22, 38, 18, 2, 0}};
         for (int[] p : pillars) {
-            for (int r = -2; r <= 2; r++) {
-                for (int f = -2; f <= 2; f++) {
-                    if (r * r + f * f > 5) continue;
-                    for (int u = 0; u < p[2] - 1; u++) set(p[0] + r, u, p[1] + f, Blocks.OBSIDIAN);
+            int rad = p[3], h = p[2];
+            for (int r = -rad; r <= rad; r++) {
+                for (int f = -rad; f <= rad; f++) {
+                    if (r * r + f * f > rad * rad + 1) continue;
+                    for (int u = 0; u < h; u++) set(p[0] + r, u, p[1] + f, Blocks.OBSIDIAN);
                 }
             }
-            set(p[0], p[2] - 1, p[1], Blocks.BEDROCK);
+            set(p[0], h - 1, p[1], Blocks.BEDROCK);
+            if (p[4] == 1) cage(p[0], h, p[1]);
         }
-        // фонтан: бортик, столб и место под яйцо
+        // фонтан выхода: чаша из бедрока и столб под яйцо
         for (int r = -3; r <= 3; r++) {
             for (int f = -3; f <= 3; f++) {
                 int d = r * r + f * f;
@@ -108,11 +142,44 @@ final class StageSets {
                 if (d >= 7 && d <= 10) set(r, 0, f, Blocks.BEDROCK);
             }
         }
-        set(0, 0, 0, Blocks.BEDROCK);
-        set(0, 1, 0, Blocks.BEDROCK);
-        for (int[] t : new int[][]{{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
-            set(t[0], 1, t[1], Blocks.END_ROD);
+        for (int u = 0; u <= 3; u++) set(0, u, 0, Blocks.BEDROCK);
+        for (int[] t : new int[][]{{1, 0, 0}, {-1, 0, 1}, {0, 1, 2}, {0, -1, 3}}) {
+            Direction side = new Direction[]{Direction.WEST, Direction.EAST, Direction.SOUTH, Direction.NORTH}[t[2]];
+            set(t[0], 2, t[1], Blocks.WALL_TORCH.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.WallTorchBlock.FACING, side));
         }
+        // дальние островки с хорусом
+        int[][] islands = {{-84, 40, 11, -4}, {78, 58, 13, 2}, {88, -34, 9, -8}, {-70, -62, 10, 4}, {12, 92, 14, -2}};
+        for (int[] i : islands) {
+            for (int r = -i[2]; r <= i[2]; r++) {
+                for (int f = -i[2]; f <= i[2]; f++) {
+                    double d = Math.sqrt(r * r + f * f);
+                    if (d > i[2]) continue;
+                    for (int u = -(int) ((i[2] - d) / 2) - 1; u <= 0; u++) set(i[0] + r, i[3] + u, i[1] + f, Blocks.END_STONE);
+                }
+            }
+            net.minecraft.util.RandomSource random = net.minecraft.util.RandomSource.create(i[0] * 31L + i[1]);
+            for (int[] c : new int[][]{{-3, 1}, {4, -2}, {0, 5}}) {
+                BlockPos at = pos(stage, i[0] + c[0], i[3] + 1, i[1] + c[1]);
+                if (level.isEmptyBlock(at)) ChorusFlowerBlock.generatePlant(level, at, random, 6);
+            }
+        }
+    }
+
+    /** Железная клетка вокруг кристалла. */
+    private void cage(int cr, int h, int cf) {
+        List<BlockPos> bars = new ArrayList<>();
+        for (int r = -2; r <= 2; r++) {
+            for (int f = -2; f <= 2; f++) {
+                boolean edge = Math.abs(r) == 2 || Math.abs(f) == 2;
+                for (int u = h; u <= h + 3; u++) {
+                    if (!edge && u < h + 3) continue;
+                    set(cr + r, u, cf + f, Blocks.IRON_BARS);
+                    bars.add(pos(stage, cr + r, u, cf + f));
+                }
+            }
+        }
+        for (BlockPos p : bars) level.setBlock(p, Block.updateFromNeighbourShapes(level.getBlockState(p), level, p), 2);
     }
 
     /** Расширенный зал портала крепости. */

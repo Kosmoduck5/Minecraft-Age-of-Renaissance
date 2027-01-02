@@ -72,16 +72,49 @@ class Builder3d {
     }
 
     void tree(int r, int f, int height) {
-        BlockState leaves = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        tree(r, f, 0, height, Blocks.OAK_LOG, Blocks.OAK_LEAVES);
+    }
+
+    /** Лиственное дерево с корнями на высоте base. */
+    void tree(int r, int f, int base, int height, Block log, Block leaf) {
+        BlockState leaves = leaf.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
         for (int u = height - 2; u <= height + 1; u++) {
             int w = u >= height ? 1 : 2;
             for (int a = -w; a <= w; a++) {
                 for (int b = -w; b <= w; b++) {
-                    if (Math.abs(a) + Math.abs(b) < w * 2) set(r + a, u, f + b, leaves);
+                    if (Math.abs(a) + Math.abs(b) < w * 2) set(r + a, base + u, f + b, leaves);
                 }
             }
         }
-        for (int u = 0; u < height; u++) set(r, u, f, Blocks.OAK_LOG);
+        for (int u = 0; u < height; u++) set(r, base + u, f, log);
+    }
+
+    /** Ель: узкие ярусы хвои. */
+    void spruce(int r, int f, int base, int height) {
+        BlockState needles = Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+        for (int u = 2; u <= height; u++) {
+            int w = u == height ? 0 : (height - u) % 2 == 0 ? 1 : 2;
+            for (int a = -w; a <= w; a++) {
+                for (int b = -w; b <= w; b++) {
+                    if (Math.abs(a) + Math.abs(b) <= w) set(r + a, base + u, f + b, needles);
+                }
+            }
+        }
+        set(r, base + height + 1, f, needles);
+        for (int u = 0; u < height; u++) set(r, base + u, f, Blocks.SPRUCE_LOG);
+    }
+
+    /**
+     * Высота естественного рельефа в d блоках от середины декорации: площадка core ровная,
+     * дальше холмы не спеша поднимаются до height у края rim и закрывают горизонт.
+     */
+    static int hillHeight(int r, int f, double d, int core, int rim, int height, double roll, int seed) {
+        if (d <= core) return 0;
+        double k = Terrain.smooth((d - core) / (rim - core - 4));
+        double fade = Terrain.smooth((d - core) / 9);
+        double bumps = (Terrain.value(r, f, 13, seed) - 0.5) * roll + (Terrain.value(r, f, 6, seed + 1) - 0.5) * roll * 0.4;
+        double ridges = (Terrain.value(r, f, 21, seed + 2) - 0.5) * height * 0.7 * k;
+        return (int) Math.max(0, Math.round(k * height + bumps * fade + ridges));
     }
 
     static int noise(int a, int b, int c) {

@@ -22,6 +22,15 @@ public class DragonActor extends PathfinderMob {
         this.entityData.define(MODE, 0);
     }
 
+    /** Только на клиенте: с какого тика идёт текущий режим. */
+    public int modeStart;
+
+    @Override
+    public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
+        super.onSyncedDataUpdated(key);
+        if (MODE.equals(key) && level.isClientSide) modeStart = tickCount;
+    }
+
     public int getMode() {
         return this.entityData.get(MODE);
     }

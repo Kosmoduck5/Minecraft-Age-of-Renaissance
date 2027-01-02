@@ -26,6 +26,29 @@ final class Town extends Builder3d {
         super(level, stage);
     }
 
+    /** Декорация для сцены прибытия: та же деревня посреди холмов с лесом. */
+    void buildOnHills() {
+        final int core = 38, rim = 84, peak = 20;
+        for (int r = -rim; r <= rim; r++) {
+            for (int f = -rim; f <= rim; f++) {
+                if (r * r + f * f > rim * rim) continue;
+                int h = hillHeight(r, f, Math.sqrt(r * r + f * f), core, rim, peak, 8, 97);
+                fill(r, h - 5, f, r, h - 2, f, Blocks.DIRT);
+                set(r, h - 1, f, Blocks.GRASS_BLOCK);
+            }
+        }
+        for (int gr = -rim; gr <= rim; gr += 6) {
+            for (int gf = -rim; gf <= rim; gf += 6) {
+                int r = gr + noise(gr, 3, gf) % 5 - 2, f = gf + noise(gf, 4, gr) % 5 - 2;
+                double d = Math.sqrt(r * r + f * f);
+                if (d < core + 3 || d > rim - 2) continue;
+                int base = hillHeight(r, f, d, core, rim, peak, 8, 97);
+                tree(r, f, base, 4 + noise(r, 5, f) % 3, Blocks.OAK_LOG, Blocks.OAK_LEAVES);
+            }
+        }
+        build();
+    }
+
     void build() {
         fill(-RADIUS, -7, -RADIUS, RADIUS, -2, RADIUS, Blocks.DIRT);
         fill(-RADIUS, -1, -RADIUS, RADIUS, -1, RADIUS, Blocks.GRASS_BLOCK);

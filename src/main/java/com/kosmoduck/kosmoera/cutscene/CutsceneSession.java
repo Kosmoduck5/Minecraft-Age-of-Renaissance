@@ -30,6 +30,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.monster.EnderMan;
+import net.minecraft.world.entity.projectile.ThrownEnderpearl;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.animal.Wolf;
 import net.minecraft.world.entity.raid.Raider;
 import net.minecraft.world.item.Item;
@@ -37,7 +41,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraftforge.registries.ForgeRegistries;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** Серверная часть одной кат-сцены: актёры и их действия. */
@@ -46,6 +52,8 @@ public final class CutsceneSession {
 
     private record Moving(int start, int duration, Vec from, Vec to) {}
     private record Flight(int start, int duration, Vec from, Vec to, double arc) {}
+    private record Spinning(int start, int duration, float from, float degrees) {}
+    private record Breathing(int start, int duration, String actor, Vec to) {}
 
     private final ServerPlayer player;
     private final ServerLevel level;
@@ -56,6 +64,8 @@ public final class CutsceneSession {
     private final Map<String, Entity> props = new HashMap<>();
     private final Map<String, Flight> flights = new HashMap<>();
     private final Map<Entity, Integer> arrows = new HashMap<>();
+    private final Map<String, Spinning> spins = new HashMap<>();
+    private final List<Breathing> breaths = new ArrayList<>();
     /** Пауза перед сценой в другом измерении, пока у клиента грузится декорация. */
     private int warmup;
     private int tick;
@@ -67,7 +77,7 @@ public final class CutsceneSession {
             this.level = player.getLevel();
             this.stage = new Stage(new Vec(player.getX(), player.getY(), player.getZ()), player.getYRot());
         } else {
-            Stage town = def.set().equals("town") ? TownData.get(player.server).real(player.server) : null;
+            Stage town = def.set().equals(Opening.CITY) ? TownData.get(player.server).stage() : null;
             if (town != null) {
                 this.level = player.server.overworld();
                 this.stage = town;
@@ -88,14 +98,16 @@ public final class CutsceneSession {
             return;
         }
         PlayerReturn.remember(player);
-        ModNetwork.toPlayer(player, new Packets.Blackout(75));
-        // настоящий город уже построен; остальные декорации строятся заново
-        if (level.dimension() != net.minecraft.world.level.Level.OVERWORLD) StageSets.build(level, def.set());
+        int wait = def.set().equals("arena") ? 110 : 80;
+        ModNetwork.toPlayer(player, new Packets.Blackout(wait + 25));
+        // настоящий город достраивается и заселяется; остальные декорации строятся заново
+        if (def.set().equals(Opening.CITY)) TownData.get(player.server).complete(player.server);
+        else StageSets.build(level, def.set());
         // игрок висит зрителем над декорацией: прогружает её и никому не мешает
         player.setGameMode(GameType.SPECTATOR);
-        Vec above = stage.toWorld(new Vec(0, 24, 0));
+        Vec above = stage.toWorld(StageSets.center(def.set()).add(new Vec(0, def.set().equals(Opening.CITY) ? 45 : 30, 0)));
         player.teleportTo(level, above.x(), above.y(), above.z(), 0F, 60F);
-        warmup = 50;
+        warmup = wait;
     }
 
     private void announce() {
@@ -142,6 +154,9 @@ public final class CutsceneSession {
             if (action.tick() == tick) run(action);
         }
         walks.entrySet().removeIf(e -> step(e.getKey(), e.getValue()));
+        spins.entrySet().removeIf(e -> spin(e.getKey(), e.getValue()));
+        breaths.removeIf(this::breathe);
+        if (tick % 2 == 0) beams();
         return ++tick >= def.duration();
     }
 
@@ -181,6 +196,7 @@ public final class CutsceneSession {
             case WOLF -> EntityType.WOLF.create(level);
             case HORSE -> EntityType.HORSE.create(level);
             case ZOMBIE_VILLAGER -> EntityType.ZOMBIE_VILLAGER.create(level);
+            case ENDERMAN -> EntityType.ENDERMAN.create(level);
         };
         if (mob == null) return;
         if (mob instanceof HeroEntity hero) {
@@ -260,12 +276,33 @@ public final class CutsceneSession {
         } else if (action instanceof Cutscene.Mode mode) {
             Mob mob = actors.get(mode.actor());
             if (mob instanceof DragonActor dragon) dragon.setMode(mode.mode());
-            else if (mob instanceof Wolf wolf) {
+            else if (mob instanceof EnderMan enderman && mode.mode() == 1) {
+                // открытая пасть и дрожь, как когда на него посмотрели
+                enderman.setTarget(actors.get("me"));
+            } else if (mob instanceof Wolf wolf) {
                 wolf.setTame(true);
                 wolf.setInSittingPose(true);
             } else if (mob != null) {
                 // обычные мобы: 2 — вздрогнуть от удара, 3 — упасть
                 level.broadcastEntityEvent(mob, (byte) (mode.mode() == Opening.DYING ? 3 : 2));
+            }
+        } else if (action instanceof Cutscene.Spin turn) {
+            Mob mob = actors.get(turn.actor());
+            if (mob != null) spins.put(turn.actor(), new Spinning(tick, turn.duration(), mob.getYRot(), turn.degrees()));
+        } else if (action instanceof Cutscene.Breath breath) {
+            breaths.add(new Breathing(tick, breath.duration(), breath.actor(), stage.toWorld(breath.to())));
+        } else if (action instanceof Cutscene.Toss toss) {
+            Mob mob = actors.get(toss.actor());
+            ThrownEnderpearl pearl = EntityType.ENDER_PEARL.create(level);
+            if (mob != null && pearl != null) {
+                pearl.setPos(mob.getX(), mob.getEyeY(), mob.getZ());
+                Vec aim = stage.toWorld(toss.to());
+                Vec3 way = new Vec3(aim.x() - pearl.getX(), aim.y() - pearl.getY(), aim.z() - pearl.getZ());
+                pearl.setNoGravity(true);
+                pearl.addTag(ACTOR_TAG);
+                pearl.shoot(way.x, way.y, way.z, (float) (way.length() / (toss.duration() + 1)), 0F);
+                level.addFreshEntity(pearl);
+                arrows.put(pearl, tick + toss.duration());
             }
         } else if (action instanceof Cutscene.Remove remove) {
             Mob mob = actors.remove(remove.actor());
@@ -274,6 +311,7 @@ public final class CutsceneSession {
             if (prop != null) prop.discard();
             walks.remove(remove.actor());
             flights.remove(remove.actor());
+            spins.remove(remove.actor());
         }
     }
 
@@ -301,10 +339,71 @@ public final class CutsceneSession {
                 particles(ParticleTypes.WITCH, p, 0.6, 60, 0.5, 0.1);
                 level.playSound(null, p.x(), p.y(), p.z(), SoundEvents.SPLASH_POTION_BREAK, SoundSource.PLAYERS, 1.5F, 1F);
             }
+            case BREAK -> {
+                level.sendParticles(player, new BlockParticleOption(ParticleTypes.BLOCK, Blocks.IRON_BARS.defaultBlockState()),
+                        true, p.x(), p.y() + 0.5, p.z(), 40, 0.3, 0.3, 0.3, 0.1);
+                level.playSound(null, p.x(), p.y(), p.z(), SoundEvents.METAL_BREAK, SoundSource.BLOCKS, 4F, 0.9F);
+            }
+            case TELEPORT -> {
+                particles(ParticleTypes.PORTAL, p, 1.2, 90, 0.4, 0.8);
+                level.playSound(null, p.x(), p.y(), p.z(), SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 4F, 1F);
+            }
+            case WATER -> {
+                particles(ParticleTypes.SPLASH, p, 0.4, 120, 0.6, 0.2);
+                level.playSound(null, p.x(), p.y(), p.z(), SoundEvents.PLAYER_SPLASH_HIGH_SPEED, SoundSource.PLAYERS, 3F, 1F);
+            }
             case PORTAL -> {
                 particles(ParticleTypes.PORTAL, p, 0.5, 200, 0.6, 1.2);
                 particles(ParticleTypes.REVERSE_PORTAL, p, 0.5, 80, 0.3, 0.1);
             }
+        }
+    }
+
+    private boolean spin(String name, Spinning s) {
+        Mob mob = actors.get(name);
+        if (mob == null) return true;
+        float k = Mth.clamp((tick - s.start()) / (float) s.duration(), 0F, 1F);
+        float smooth = k * k * (3 - 2 * k);
+        place(mob, new Vec(mob.getX(), mob.getY(), mob.getZ()), s.from() + s.degrees() * smooth, 0);
+        return k >= 1F;
+    }
+
+    private boolean breathe(Breathing b) {
+        Mob dragon = actors.get(b.actor());
+        int t = tick - b.start();
+        if (t > b.duration() + 40) return true;
+        if (dragon != null && t <= b.duration()) {
+            double yaw = Math.toRadians(dragon.getYRot());
+            double x = dragon.getX() - Math.sin(yaw) * 5.6, y = dragon.getY() + 0.3, z = dragon.getZ() + Math.cos(yaw) * 5.6;
+            Vec3 way = new Vec3(b.to().x() - x, b.to().y() - y, b.to().z() - z);
+            double speed = way.length() / 20.0;
+            Vec3 dir = way.normalize();
+            for (int i = 0; i < 9; i++) {
+                level.sendParticles(player, ParticleTypes.DRAGON_BREATH, true, x, y, z, 0,
+                        dir.x + level.random.nextGaussian() * 0.09, dir.y + level.random.nextGaussian() * 0.06,
+                        dir.z + level.random.nextGaussian() * 0.09, speed);
+            }
+        }
+        // облако на земле держится ещё немного после выдоха
+        if (t > 8) particles(ParticleTypes.DRAGON_BREATH, b.to(), 0.3, 14, 1.4, 0.01);
+        return false;
+    }
+
+    /** Ближайший кристалл тянет луч к Дракону и лечит его, как в самой игре. */
+    private void beams() {
+        Mob dragon = actors.get("dragon");
+        EndCrystal nearest = null;
+        double best = 45 * 45;
+        for (Entity prop : props.values()) {
+            if (!(prop instanceof EndCrystal crystal)) continue;
+            crystal.setBeamTarget(null);
+            if (dragon != null && crystal.distanceToSqr(dragon) < best) {
+                best = crystal.distanceToSqr(dragon);
+                nearest = crystal;
+            }
+        }
+        if (nearest != null && !(dragon instanceof DragonActor d && d.getMode() == Opening.DYING)) {
+            nearest.setBeamTarget(new BlockPos(dragon.getX(), dragon.getY() - 1.5, dragon.getZ()));
         }
     }
 

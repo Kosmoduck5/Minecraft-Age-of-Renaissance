@@ -4,6 +4,7 @@ import com.kosmoduck.kosmoera.entity.DragonActor;
 import com.kosmoduck.kosmoera.story.Opening;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Matrix4f;
 import com.mojang.math.Vector3f;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.geom.ModelPart;
@@ -51,10 +52,12 @@ public class DragonActorRenderer extends EntityRenderer<DragonActor> {
     public void render(DragonActor dragon, float yaw, float partialTick, PoseStack pose, MultiBufferSource buffer, int light) {
         float age = dragon.tickCount + partialTick;
         int mode = dragon.getMode();
-        boolean perch = mode == Opening.PERCH || mode == Opening.ROAR;
+        boolean perch = mode == Opening.PERCH || mode == Opening.ROAR || mode >= Opening.BREATH;
+        float since = age - dragon.modeStart;
         float flap = age * (mode == Opening.DYING ? 0.9F : perch ? 0.12F : 0.3F);
         float shake = mode == Opening.HURT || mode == Opening.DYING ? Mth.sin(age * 2.4F) * 0.08F : 0F;
-        float roar = mode == Opening.ROAR ? 1F : mode == Opening.DYING ? 0.7F : Math.max(0F, Mth.sin(age * 0.07F)) * 0.25F;
+        float roar = mode == Opening.ROAR || mode == Opening.BREATH ? 1F : mode == Opening.DYING ? 0.7F
+                : mode == Opening.BITE ? (since < 5F ? 1.2F : 0F) : Math.max(0F, Mth.sin(age * 0.07F)) * 0.25F;
 
         for (int side = 0; side < 2; side++) {
             float out = Math.signum(wings[side].x);
@@ -77,13 +80,37 @@ public class DragonActorRenderer extends EntityRenderer<DragonActor> {
         pose.scale(-0.8F, -0.8F, 0.8F);
         pose.translate(0, -1.0, -1.5);
 
-        draw(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(SKIN)), light, mode == Opening.HURT, age, roar);
-        draw(pose, buffer.getBuffer(RenderType.eyes(EYES)), 0xF000F0, false, age, roar);
+        draw(pose, buffer.getBuffer(RenderType.entityCutoutNoCull(SKIN)), light, mode == Opening.HURT, age, roar, mode, since);
+        draw(pose, buffer.getBuffer(RenderType.eyes(EYES)), 0xF000F0, false, age, roar, mode, since);
+        if (mode == Opening.DYING) rays(pose, buffer.getBuffer(RenderType.lightning()), Math.min(1F, since / 130F));
         pose.popPose();
         super.render(dragon, yaw, partialTick, pose, buffer, light);
     }
 
-    private void draw(PoseStack pose, VertexConsumer out, int light, boolean red, float age, float roar) {
+    /** Лучи света из умирающего Дракона, как в самой игре. */
+    private static void rays(PoseStack pose, VertexConsumer out, float k) {
+        java.util.Random random = new java.util.Random(432L);
+        pose.pushPose();
+        pose.translate(0, 0.9, 0.5);
+        int count = (int) ((k + k * k) * 28F);
+        for (int i = 0; i < count; i++) {
+            pose.mulPose(Vector3f.XP.rotationDegrees(random.nextFloat() * 360F));
+            pose.mulPose(Vector3f.YP.rotationDegrees(random.nextFloat() * 360F));
+            pose.mulPose(Vector3f.ZP.rotationDegrees(random.nextFloat() * 360F + k * 90F));
+            float length = random.nextFloat() * 10F + 4F + k * 6F;
+            float width = random.nextFloat() * 1.2F + 0.5F;
+            Matrix4f m = pose.last().pose();
+            for (int side = -1; side <= 1; side += 2) {
+                out.vertex(m, 0, 0, 0).color(255, 255, 255, 220).endVertex();
+                out.vertex(m, -width * side, length, 0).color(220, 60, 255, 0).endVertex();
+                out.vertex(m, 0, length, width).color(220, 60, 255, 0).endVertex();
+                out.vertex(m, width * side, length, 0).color(220, 60, 255, 0).endVertex();
+            }
+        }
+        pose.popPose();
+    }
+
+    private void draw(PoseStack pose, VertexConsumer out, int light, boolean red, float age, float roar, int mode, float since) {
         int overlay = OverlayTexture.pack(0F, red);
         body.render(pose, out, light, overlay);
         for (ModelPart wing : wings) wing.render(pose, out, light, overlay);
@@ -93,12 +120,14 @@ public class DragonActorRenderer extends EntityRenderer<DragonActor> {
         float y = 14F, z = -12F;
         for (int i = 0; i < 5; i++) {
             float bend = Mth.sin(age * 0.12F + i * 0.6F) * 0.12F + i * 0.09F * (0.4F + roar);
+            if (mode == Opening.BREATH) bend = -0.04F - i * 0.07F + Mth.sin(age * 0.2F) * 0.05F;
+            else if (mode == Opening.BITE) bend = since < 5F ? 0.16F : -0.13F;
             segment(neck, 0, y, z, bend);
             neck.render(pose, out, light, overlay);
             y -= Mth.sin(bend) * 10F;
             z -= Mth.cos(bend) * 10F;
         }
-        segment(head, 0, y, z, -0.1F - roar * 0.25F);
+        segment(head, 0, y, z, mode == Opening.BREATH ? 0.25F : -0.1F - roar * 0.25F);
         head.render(pose, out, light, overlay);
 
         // хвост волнуется
@@ -112,6 +141,11 @@ public class DragonActorRenderer extends EntityRenderer<DragonActor> {
             side += wave * 2.2F;
             y += Mth.cos(age * 0.1F - i * 0.45F) * 1.4F;
             z += 9.5F;
+            // удар хвостом: хвост стелется низко и изгибается дугой
+            if (mode == Opening.TAIL) {
+                side += i * 0.75F;
+                if (y < 24F) y += 2.6F;
+            }
         }
     }
 

@@ -29,8 +29,17 @@ public final class Journey {
                 .action(new Cutscene.Remove(t + 18, enemy));
     }
 
-    static Cutscene montage() {
-        Cutscene.Builder b = new Cutscene.Builder(Opening.MONTAGE, 1160).inSet("wild", Opening.VILLAGE)
+    /** Монтаж снят одним сценарием и разрезан на четыре части: у каждой своя большая декорация. */
+    static Cutscene montage(int part) {
+        String[] ids = {Opening.MONTAGE, Opening.MONTAGE + "2", Opening.MONTAGE + "3", Opening.MONTAGE + "4"};
+        String[] sets = {"swamp", "desert", "plains", "igloo"};
+        int[] from = {0, 230, 470, 700, 1160};
+        String next = part < 3 ? ids[part + 1] : Opening.VILLAGE;
+        return montage().slice(ids[part], sets[part], next, from[part], from[part + 1]);
+    }
+
+    private static Cutscene montage() {
+        Cutscene.Builder b = new Cutscene.Builder(Opening.MONTAGE, 1160)
                 .fade(0, 20, 1F, 0F);
 
         // болото: центр (32, -32)
@@ -66,18 +75,21 @@ public final class Journey {
 
         // пустыня: центр (-32, -32)
         Vec p1 = v(-28, 0, -27), p2 = v(-35, 0, -25), vin = v(-32, 0, -29);
-        b.action(new Cutscene.Remove(230, "noor"))
-                .action(new Cutscene.Remove(230, "ari"))
-                .fade(232, 15, 1F, 0F)
+        b.fade(232, 15, 1F, 0F)
                 .cut(230, v(-40, 4, -42), v(-32, 1.3, -30))
                 .move(339, v(-35, 2.2, -39), v(-32, 1.4, -30))
                 .move(469, v(-24, 2.6, -37), v(-32, 1.3, -29))
+                .mob("me", PLAYER, 230, v(-30, 0, -36), 0)
                 .mob("p1", PILLAGER, 230, p1, 190)
                 .mob("p2", PILLAGER, 230, p2, 170)
                 .mob("vin", VINDICATOR, 230, vin, 180)
                 .hero("steve", HeroType.STEVE, 230, v(-33, 0, -36), 0)
                 .hero("alex", HeroType.ALEX, 230, v(-28, 0, -38), 0)
                 .action(new Cutscene.Equip(231, "p1", "mainhand", "minecraft:crossbow"))
+                .action(new Cutscene.Equip(231, "me", "chest", "minecraft:iron_chestplate"))
+                .action(new Cutscene.Equip(231, "me", "legs", "minecraft:iron_leggings"))
+                .action(new Cutscene.Equip(231, "me", "feet", "minecraft:iron_boots"))
+                .action(new Cutscene.Equip(231, "me", "mainhand", "minecraft:iron_sword"))
                 .action(new Cutscene.Equip(231, "p2", "mainhand", "minecraft:crossbow"))
                 .action(new Cutscene.Equip(231, "vin", "mainhand", "minecraft:iron_axe"))
                 .action(new Cutscene.Fly(231, "me", v(-30, 0, -36), 1, 0))
@@ -112,13 +124,12 @@ public final class Journey {
 
         // равнина: центр (32, 32)
         Vec horse = v(28, 0, 36), wolf = v(33, 0, 31), trader = v(37.5, 0, 35);
-        b.action(new Cutscene.Remove(470, "steve"))
-                .action(new Cutscene.Remove(470, "alex"))
-                .fade(472, 15, 1F, 0F)
+        b.fade(472, 15, 1F, 0F)
                 .cut(470, v(32, 4, 20), v(32, 1, 33))
                 .move(579, v(29, 2.2, 25), v(31, 1.1, 33))
                 .cut(580, v(34, 2, 29), v(37, 1.4, 35))
                 .move(699, v(34.8, 1.9, 29.6), v(37, 1.4, 35))
+                .mob("me", PLAYER, 470, v(32.6, 0, 28.6), 0)
                 .mob("horse", HORSE, 470, horse, 120)
                 .mob("wolf", WOLF, 470, wolf, 180)
                 .mob("trader", VILLAGER, 470, trader, 160)
@@ -126,6 +137,9 @@ public final class Journey {
                 .hero("zuri", HeroType.ZURI, 470, v(24, 0, 31), -40)
                 .action(new Cutscene.Fly(471, "me", v(32.6, 0, 28.6), 1, 0))
                 .action(new Cutscene.Equip(471, "me", "mainhand", "minecraft:bone"))
+                .action(new Cutscene.Equip(471, "me", "chest", "minecraft:iron_chestplate"))
+                .action(new Cutscene.Equip(471, "me", "legs", "minecraft:iron_leggings"))
+                .action(new Cutscene.Equip(471, "me", "feet", "minecraft:iron_boots"))
                 .action(new Cutscene.Face(472, "me", wolf.add(v(0, 0.6, 0))))
                 .say(478, 84, "sunny", HeroType.SUNNY, K + "montage.plains")
                 .action(new Cutscene.Walk(480, "zuri", v(26.6, 0, 34.8), 40))
@@ -147,12 +161,9 @@ public final class Journey {
 
         // иглу: центр (-32, 32), подвал на 7 блоков ниже
         Vec captive = v(-32, -7, 39);
-        b.action(new Cutscene.Remove(700, "sunny"))
-                .action(new Cutscene.Remove(700, "zuri"))
-                .action(new Cutscene.Remove(700, "horse"))
-                .action(new Cutscene.Remove(700, "wolf"))
-                .action(new Cutscene.Remove(700, "trader"))
-                .fade(702, 15, 1F, 0F)
+        b.mob("me", PLAYER, 700, v(-32.5, 0, 26), 0);
+        geared(b, "me", 701, "iron_sword");
+        b.fade(702, 15, 1F, 0F)
                 // снаружи
                 .cut(700, v(-24, 5, 18), v(-32, 1.5, 34))
                 .move(809, v(-30, 2.5, 26), v(-32, 1.2, 35))
@@ -197,7 +208,7 @@ public final class Journey {
     }
 
     static Cutscene village() {
-        Cutscene.Builder b = new Cutscene.Builder(Opening.VILLAGE, 520).inSet("town", null)
+        Cutscene.Builder b = new Cutscene.Builder(Opening.VILLAGE, 520).inSet("village", Opening.CITY)
                 .fade(0, 30, 1F, 0F)
                 // кран сверху вниз на площадь
                 .cut(0, v(9, 20, -30), v(0, 2, 2))
