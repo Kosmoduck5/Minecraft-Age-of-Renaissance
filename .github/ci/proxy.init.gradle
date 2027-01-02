@@ -1,0 +1,14 @@
+// Только для CI: все обращения к maven.minecraftforge.net идут через forge_proxy.py
+def redirect = { repositories ->
+    repositories.all { repo ->
+        if (repo instanceof MavenArtifactRepository && repo.url != null && repo.url.toString().contains('maven.minecraftforge.net')) {
+            repo.url = 'http://127.0.0.1:8099/'
+            repo.allowInsecureProtocol = true
+        }
+    }
+}
+beforeSettings { settings -> redirect(settings.pluginManagement.repositories) }
+allprojects {
+    redirect(buildscript.repositories)
+    redirect(repositories)
+}
