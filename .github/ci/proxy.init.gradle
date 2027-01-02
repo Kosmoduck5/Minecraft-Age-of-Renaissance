@@ -11,4 +11,12 @@ beforeSettings { settings -> redirect(settings.pluginManagement.repositories) }
 allprojects {
     redirect(buildscript.repositories)
     redirect(repositories)
+    // «0.8.+» требует список версий, который во время сбоя не получить: берём ту же версию напрямую
+    configurations.all {
+        resolutionStrategy.eachDependency { dependency ->
+            if (dependency.requested.group == 'net.jodah' && dependency.requested.name == 'typetools') {
+                dependency.useVersion('0.8.3')
+            }
+        }
+    }
 }

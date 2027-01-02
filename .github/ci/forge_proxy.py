@@ -16,7 +16,7 @@ missing = set()
 
 def fetch(url):
     request = urllib.request.Request(url, headers={'User-Agent': 'kosmoera-ci'})
-    with urllib.request.urlopen(request, timeout=60) as response:
+    with urllib.request.urlopen(request, timeout=20) as response:
         return response.read()
 
 
@@ -28,12 +28,15 @@ def load(path):
     # Mojang-артефакты (net/minecraft/) на серверах не лежат: их делает сам ForgeGradle
     if path in missing or path.startswith('net/minecraft/'):
         return 404, b''
-    sources = [FORGE] if path.startswith(FORGE_ONLY) else [CENTRAL, FORGE]
+    forge_only = path.startswith(FORGE_ONLY)
+    deadline = time.time() + 150  # дольше Gradle ждать незачем
     status = 503
-    for source in sources:
+    for source in ([FORGE] if forge_only else [CENTRAL, FORGE]):
         # «404» от Forge во время сбоя часто ложный, поэтому перепроверяем несколько раз
         not_found = 0
-        for attempt in range(10):
+        for attempt in range(8 if forge_only else 2):
+            if time.time() > deadline:
+                break
             try:
                 data = fetch(source + path)
                 os.makedirs(os.path.dirname(target), exist_ok=True)
@@ -51,7 +54,10 @@ def load(path):
             except Exception as e:
                 status = 503
                 print(type(e).__name__, source + path, flush=True)
-            time.sleep(min(2 + 2 * attempt, 12))
+            time.sleep(min(2 + 2 * attempt, 8))
+        # необязательные .module, которых нет на Central, у Forge искать незачем
+        if status == 404 and path.endswith('.module') and not forge_only:
+            break
     if status == 404:
         missing.add(path)
     return status, b''
