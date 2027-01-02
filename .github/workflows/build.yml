@@ -24,9 +24,12 @@ jobs:
       - name: build
         run: |
           chmod +x gradlew
-          for i in 1 2 3 4; do
-            ./gradlew build --no-daemon --stacktrace && exit 0
-            sleep 90
+          extra=
+          for i in 1 2 3 4 5 6; do
+            ./gradlew build --no-daemon --stacktrace $extra && exit 0
+            # Gradle запоминает «файл не найден», поэтому дальше спрашиваем заново
+            extra=--refresh-dependencies
+            sleep 120
           done
           exit 1
       - uses: actions/upload-artifact@v4
@@ -54,9 +57,12 @@ jobs:
       - name: fetch dependencies
         run: |
           chmod +x gradlew
-          for i in 1 2 3 4; do
-            ./gradlew classes -Pcitest --no-daemon && exit 0
-            sleep 90
+          extra=
+          for i in 1 2 3 4 5 6; do
+            ./gradlew classes -Pcitest --no-daemon $extra && exit 0
+            # Gradle запоминает «файл не найден», поэтому дальше спрашиваем заново
+            extra=--refresh-dependencies
+            sleep 120
           done
           exit 1
       - name: run the game
