@@ -24,7 +24,8 @@ def load(path):
     if os.path.isfile(target):
         with open(target, 'rb') as f:
             return 200, f.read()
-    if path in missing:
+    # Mojang-артефакты (net/minecraft/) на серверах не лежат: их делает сам ForgeGradle
+    if path in missing or path.startswith('net/minecraft/'):
         return 404, b''
     sources = [FORGE] if path.startswith(FORGE_ONLY) else [CENTRAL, FORGE]
     status = 503
@@ -44,7 +45,7 @@ def load(path):
                 print(e.code, source + path, flush=True)
                 if e.code == 404:
                     not_found += 1
-                    if source == CENTRAL or not_found >= 5:
+                    if source == CENTRAL or not_found >= 3:
                         break
             except Exception as e:
                 status = 503

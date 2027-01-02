@@ -5,7 +5,7 @@ on:
 permissions:
   contents: write
 env:
-  GRADLE_ARGS: --no-daemon --init-script .github/ci/proxy.init.gradle
+  GRADLE_ARGS: --no-daemon --init-script .github/ci/proxy.init.gradle -Dorg.gradle.internal.http.socketTimeout=240000 -Dorg.gradle.internal.http.connectionTimeout=240000
 jobs:
   jar:
     runs-on: ubuntu-latest
