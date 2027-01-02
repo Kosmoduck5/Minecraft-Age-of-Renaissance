@@ -8,6 +8,7 @@ import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.core.particles.SimpleParticleType;
+import com.kosmoduck.kosmoera.KosmoEra;
 import com.kosmoduck.kosmoera.entity.DragonActor;
 import com.kosmoduck.kosmoera.network.ModNetwork;
 import com.kosmoduck.kosmoera.network.Packets;
@@ -99,10 +100,13 @@ public final class CutsceneSession {
         }
         PlayerReturn.remember(player);
         int wait = def.set().equals("arena") ? 110 : 80;
-        ModNetwork.toPlayer(player, new Packets.Blackout(wait + 25));
+        // экран остаётся чёрным, пока сцена не начнётся, сколько бы ни строилась декорация
+        ModNetwork.toPlayer(player, new Packets.Blackout(2400));
+        long started = System.nanoTime();
         // настоящий город достраивается и заселяется; остальные декорации строятся заново
         if (def.set().equals(Opening.CITY)) TownData.get(player.server).complete(player.server);
         else StageSets.build(level, def.set());
+        KosmoEra.LOGGER.info("kosmoera set {} ready in {} ms", def.set(), (System.nanoTime() - started) / 1_000_000);
         // игрок висит зрителем над декорацией: прогружает её и никому не мешает
         player.setGameMode(GameType.SPECTATOR);
         Vec above = stage.toWorld(StageSets.center(def.set()).add(new Vec(0, def.set().equals(Opening.CITY) ? 45 : 30, 0)));

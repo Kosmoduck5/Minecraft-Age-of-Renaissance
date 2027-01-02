@@ -15,6 +15,8 @@ public final class ClientPackets {
 
     public static void stop() {
         ClientCutscene.stop();
+        // сцену отменили до начала: не оставляем чёрный экран
+        ClientCutscene.outro = Math.min(ClientCutscene.outro, 15);
     }
 
     public static void sync(int tick) {

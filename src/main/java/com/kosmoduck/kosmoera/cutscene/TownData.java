@@ -95,6 +95,7 @@ final class TownData extends SavedData {
         if (job.step(budget)) {
             built = true;
             job = null;
+            com.kosmoduck.kosmoera.KosmoEra.LOGGER.info("kosmoera city built");
             setDirty();
         }
     }
