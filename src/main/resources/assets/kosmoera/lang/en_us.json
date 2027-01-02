@@ -77,5 +77,9 @@
   "cutscene.kosmoera.village.villager": "(It is them! The ones who gave us our homes back!)",
   "cutscene.kosmoera.village.steve": "This is where we build our city.",
   "cutscene.kosmoera.village.title": "15 years later",
-  "cutscene.kosmoera.village.subtitle": "The Age of Renaissance"
+  "cutscene.kosmoera.village.subtitle": "The Age of Renaissance",
+  "sign.kosmoera.player": "Your home",
+  "spar.kosmoera.start": "Feel like sparring? Guard up!",
+  "spar.kosmoera.lose": "All right, I yield! You are still the best of us.",
+  "spar.kosmoera.win": "Good warm-up! Catch your breath and go again."
 }

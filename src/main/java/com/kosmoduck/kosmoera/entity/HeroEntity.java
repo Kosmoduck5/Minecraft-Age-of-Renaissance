@@ -1,6 +1,10 @@
 package com.kosmoduck.kosmoera.entity;
 
+import com.kosmoduck.kosmoera.cutscene.CutsceneManager;
 import com.kosmoduck.kosmoera.cutscene.CutsceneSession;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.ai.goal.MoveTowardsRestrictionGoal;
+import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import com.kosmoduck.kosmoera.dialogue.DialogueManager;
 import com.kosmoduck.kosmoera.story.Gesture;
 import com.kosmoduck.kosmoera.story.HeroType;
@@ -59,8 +63,22 @@ public class HeroEntity extends PathfinderMob {
 
     @Override
     protected void registerGoals() {
-        this.goalSelector.addGoal(1, new LookAtPlayerGoal(this, Player.class, 8.0F));
-        this.goalSelector.addGoal(2, new RandomLookAroundGoal(this));
+        // в городе герои прогуливаются у своих домов и останавливаются, когда подходит игрок
+        this.goalSelector.addGoal(1, new MoveTowardsRestrictionGoal(this, 0.8D) {
+            @Override
+            public boolean canUse() {
+                return spar == null && super.canUse();
+            }
+        });
+        this.goalSelector.addGoal(2, new WaterAvoidingRandomStrollGoal(this, 0.7D) {
+            @Override
+            public boolean canUse() {
+                return spar == null && hasRestriction()
+                        && HeroEntity.this.level.getNearestPlayer(HeroEntity.this, 6) == null && super.canUse();
+            }
+        });
+        this.goalSelector.addGoal(3, new LookAtPlayerGoal(this, Player.class, 8.0F));
+        this.goalSelector.addGoal(4, new RandomLookAroundGoal(this));
     }
 
     @Override
@@ -78,6 +96,23 @@ public class HeroEntity extends PathfinderMob {
 
     public UUID getOwner() {
         return this.entityData.get(OWNER).orElse(null);
+    }
+
+    private HeroSpar spar;
+    private BlockPos home;
+
+    /** Где герой живёт: далеко от дома он не уходит. */
+    public void setHome(BlockPos pos) {
+        this.home = pos;
+        restrictTo(pos, 6);
+    }
+
+    HeroSpar spar() {
+        return spar;
+    }
+
+    public boolean isSparring() {
+        return spar != null;
     }
 
     @Override
@@ -125,6 +160,7 @@ public class HeroEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
+        if (!this.level.isClientSide && spar != null && spar.tick()) spar = null;
         if (!this.level.isClientSide && gestureTicks > 0 && --gestureTicks == 0) {
             this.entityData.set(GESTURE, Gesture.NONE.ordinal());
         }
@@ -135,7 +171,7 @@ public class HeroEntity extends PathfinderMob {
         if (hand != InteractionHand.MAIN_HAND || getTags().contains(CutsceneSession.ACTOR_TAG)) {
             return InteractionResult.PASS;
         }
-        if (player instanceof ServerPlayer serverPlayer) {
+        if (player instanceof ServerPlayer serverPlayer && spar == null) {
             DialogueManager.start(serverPlayer, this);
         }
         return InteractionResult.sidedSuccess(this.level.isClientSide);
@@ -143,7 +179,15 @@ public class HeroEntity extends PathfinderMob {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
-        return source.isBypassInvul() && super.hurt(source, amount);
+        if (source.isBypassInvul()) return super.hurt(source, amount);
+        // удар игрока не ранит героя, а вызывает его на тренировочный бой
+        if (source.getEntity() instanceof ServerPlayer player && !getTags().contains(CutsceneSession.ACTOR_TAG)
+                && !CutsceneManager.isActive(player) && !player.isSpectator() && invulnerableTime == 0) {
+            invulnerableTime = 10;
+            if (spar == null) spar = HeroSpar.start(this, player);
+            else if (spar.with(player) && spar.struck(player, amount)) spar = null;
+        }
+        return false;
     }
 
     @Override
@@ -160,11 +204,13 @@ public class HeroEntity extends PathfinderMob {
     public void addAdditionalSaveData(CompoundTag tag) {
         super.addAdditionalSaveData(tag);
         tag.putString("Hero", getHero().id());
+        if (home != null) tag.putLong("Home", home.asLong());
     }
 
     @Override
     public void readAdditionalSaveData(CompoundTag tag) {
         super.readAdditionalSaveData(tag);
+        if (tag.contains("Home")) setHome(BlockPos.of(tag.getLong("Home")));
         for (HeroType type : HeroType.values()) {
             if (type.id().equals(tag.getString("Hero"))) this.entityData.set(HERO, type.ordinal());
         }

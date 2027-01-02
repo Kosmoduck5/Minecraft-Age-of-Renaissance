@@ -84,11 +84,17 @@ public final class SmokeTest {
 
     /** Кадры опенинга: сцена -> тики, на которых снимать. */
     private static final Map<String, int[]> SHOTS = Map.of(
-            "battle", new int[]{40, 110, 190, 290, 370, 410, 505, 600, 690, 800, 890, 910},
-            "meeting", new int[]{60, 150, 230, 310, 400, 480, 600, 730, 800},
-            "montage", new int[]{60, 100, 190, 290, 330, 420, 520, 640, 760, 860, 940, 1070, 1120},
-            "village", new int[]{40, 110, 210, 330, 420, 505});
-    private static final List<String> ORDER = List.of("battle", "meeting", "montage", "village");
+            "battle", new int[]{40, 150, 230, 300, 345, 380, 422, 530, 565, 660, 720, 775, 822, 858, 940, 990, 1080, 1110,
+                    1200, 1220, 1370, 1420, 1505, 1600, 1690, 1830, 1940, 2030, 2115, 2190, 2225},
+            "meeting", new int[]{150, 600},
+            "montage", new int[]{60, 100, 190},
+            "montage2", new int[]{60, 100, 190},
+            "montage3", new int[]{60, 150},
+            "montage4", new int[]{60, 160, 370},
+            "village", new int[]{40, 210, 420},
+            "city", new int[]{40, 110, 180, 260, 340, 420, 480, 525});
+    private static final List<String> ORDER = List.of("battle", "meeting", "montage", "montage2", "montage3", "montage4",
+            "village", "city");
     private static int reached = -1;
     private static int done;
 
@@ -103,46 +109,74 @@ public final class SmokeTest {
             }
             int at = ClientCutscene.sceneTick();
             for (int shotTick : SHOTS.getOrDefault(scene, new int[0])) {
-                if (at == shotTick) shot(mc, (index + 1) + "-" + scene + "-" + String.format("%04d", at));
+                if (at == shotTick) shot(mc, (char) ('a' + index) + "-" + scene + "-" + String.format("%04d", at));
             }
             done = 0;
             return;
         }
         if (reached < ORDER.size() - 1) {
-            // между сценами пауза на загрузку; долгая тишина означает, что опенинг застрял
-            check(++done < 400, "opening stuck after scene index " + reached);
+            // между сценами пауза на загрузку и стройку; долгая тишина означает, что опенинг застрял
+            check(++done < 4000, "opening stuck after scene index " + reached);
             return;
         }
         done++;
         if (done == 100) {
             check(mc.level.dimension() == Level.OVERWORLD, "player not in the city: " + mc.level.dimension().location());
             check(mc.player.getInventory().armor.get(2).is(Items.NETHERITE_CHESTPLATE), "no netherite chestplate");
-            shot(mc, "9-city-arrival");
+            shot(mc, "p-city-arrival");
             check(HeroSkins.missing() == 0, "hero skins missing: " + HeroSkins.missing());
             server(mc, p -> {
-                var heroes = p.getLevel().getEntitiesOfClass(HeroEntity.class, p.getBoundingBox().inflate(40));
+                var heroes = p.getLevel().getEntitiesOfClass(HeroEntity.class, p.getBoundingBox().inflate(130));
                 check(heroes.size() == 9, "expected 9 heroes in the city, got " + heroes.size());
                 HeroEntity near = heroes.stream()
                         .min((x, y) -> Double.compare(x.distanceToSqr(p), y.distanceToSqr(p))).orElseThrow();
+                partner = near.getUUID();
                 p.teleportTo(near.getX(), near.getY(), near.getZ() - 3);
                 DialogueManager.start(p, near);
             });
         }
-        if (done == 200) {
+        if (done == 160) {
             check(mc.screen instanceof DialogueScreen, "dialogue did not open");
-            shot(mc, "9-dialogue");
-            server(mc, p -> {
-                p.setGameMode(GameType.SPECTATOR);
-                p.teleportTo(p.getLevel(), p.getX(), p.getY() + 30, p.getZ() - 22, 0F, 45F);
-            });
+            shot(mc, "p-dialogue");
             mc.setScreen(null);
         }
-        if (done == 320) shot(mc, "9-city-above");
-        if (done == 340) {
+        if (done == 190) {
+            server(mc, p -> {
+                HeroEntity hero = (HeroEntity) p.getLevel().getEntity(partner);
+                DialogueManager.leave(p);
+                p.attack(hero);
+                check(hero.isSparring(), "hitting a hero did not start a spar");
+            });
+        }
+        if (done == 240) shot(mc, "p-spar");
+        if (done == 400) {
+            server(mc, p -> {
+                System.out.println("smoke spar health: " + p.getHealth());
+                check(p.isAlive() && p.getHealth() >= p.getMaxHealth() / 2 - 0.1F, "spar took too much health: " + p.getHealth());
+            });
+        }
+        // вид сверху на город с четырёх сторон и прогулка по улицам
+        double[][] views = {{0, 60, -110, 0, 35}, {0, 150, 0, 0, 90}, {-75, 30, 5, 0, 30}, {60, 28, -20, 0, 35},
+                {0, 3, -44, 0, 0}, {-22, 4, -30, 0, 10}, {28, 40, 55, 150, 35}, {-6, 2, -30, -50, 0}};
+        for (int i = 0; i < views.length; i++) {
+            double[] view = views[i];
+            if (done == 420 + i * 100) {
+                server(mc, p -> {
+                    p.setGameMode(GameType.SPECTATOR);
+                    var spawn = p.getLevel().getSharedSpawnPos();
+                    p.teleportTo(p.getLevel(), spawn.getX() + view[0], spawn.getY() + view[1],
+                            spawn.getZ() + 15 + view[2], (float) view[3], (float) view[4]);
+                });
+            }
+            if (done == 500 + i * 100) shot(mc, "q-view-" + i);
+        }
+        if (done == 1240) {
             System.out.println("SMOKE TEST PASSED");
             mc.stop();
         }
     }
+
+    private static java.util.UUID partner;
 
     private static void server(Minecraft mc, Consumer<ServerPlayer> task) {
         var server = mc.getSingleplayerServer();

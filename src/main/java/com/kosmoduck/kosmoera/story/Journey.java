@@ -255,4 +255,32 @@ public final class Journey {
                 .sound(466, "minecraft:ui.toast.challenge_complete", 1F)
                 .build();
     }
+
+    /** Показ города через 15 лет: общий план, церковь, парк, поля, загоны и улица к площади. */
+    static Cutscene city() {
+        return new Cutscene.Builder(Opening.CITY, 560).inSet("city", null)
+                .fade(0, 30, 1F, 0F)
+                .cut(0, v(0, 52, -118), v(0, 0, -12))
+                .move(129, v(0, 40, -64), v(0, 3, 8))
+                .cut(130, v(-26, 26, 30), v(0, 17, 64))
+                .move(219, v(-8, 28, 34), v(0, 17, 64))
+                .cut(220, v(-26, 15, 18), v(-50, 4, 40))
+                .move(299, v(-32, 12, 54), v(-52, 4, 40))
+                .cut(300, v(-26, 16, -24), v(-52, 1, -52))
+                .move(379, v(-70, 14, -28), v(-52, 1, -52))
+                .cut(380, v(28, 15, -26), v(52, 1, -52))
+                .move(449, v(42, 17, -18), v(54, 1, -58))
+                .cut(450, v(0, 15, -44), v(0, 3, 0))
+                .move(559, v(0, 3.2, -17), v(0, 3, 0))
+                .sound(5, "minecraft:block.bell.use", 0.9F)
+                .sound(135, "minecraft:block.bell.use", 1F)
+                .sound(165, "minecraft:block.bell.use", 1F)
+                .sound(240, "minecraft:entity.experience_orb.pickup", 0.6F)
+                .sound(330, "minecraft:entity.villager.celebrate", 1F)
+                .sound(390, "minecraft:entity.cow.ambient", 1F)
+                .sound(410, "minecraft:entity.sheep.ambient", 1F)
+                .sound(455, "minecraft:entity.villager.ambient", 1.1F)
+                .fade(535, 25, 0F, 1F)
+                .build();
+    }
 }

@@ -47,6 +47,7 @@ class JointedArmorLayer extends RenderLayer<HeroEntity, HeroModel> {
                 } else {
                     draw(slot, pose, buffer, light, base + ".png", 0xFFFFFF);
                 }
+                if (stack.hasFoil()) draw(slot, pose, buffer, light, null, 0xFFFFFF);
             } else if (slot == EquipmentSlot.CHEST && hero.getOwner() == null && HeroSkins.needsTunic(hero.getHero())) {
                 draw(slot, pose, buffer, light, "textures/models/armor/leather_layer_1.png", hero.getHero().color);
                 draw(slot, pose, buffer, light, "textures/models/armor/leather_layer_1_overlay.png", 0xFFFFFF);
@@ -55,7 +56,8 @@ class JointedArmorLayer extends RenderLayer<HeroEntity, HeroModel> {
     }
 
     private void draw(EquipmentSlot slot, PoseStack pose, MultiBufferSource buffer, int light, String texture, int color) {
-        VertexConsumer out = buffer.getBuffer(RenderType.armorCutoutNoCull(new ResourceLocation(texture)));
+        VertexConsumer out = buffer.getBuffer(texture == null ? RenderType.armorEntityGlint()
+                : RenderType.armorCutoutNoCull(new ResourceLocation(texture)));
         HeroModel m = getParentModel();
         switch (slot) {
             case HEAD -> part(head.getChild("head"), m.head, null, pose, out, light, color);

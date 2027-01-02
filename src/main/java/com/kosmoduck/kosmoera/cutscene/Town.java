@@ -1,14 +1,8 @@
 package com.kosmoduck.kosmoera.cutscene;
 
-import com.kosmoduck.kosmoera.entity.HeroEntity;
-import com.kosmoduck.kosmoera.registry.ModEntities;
-import com.kosmoduck.kosmoera.story.HeroType;
 import com.kosmoduck.kosmoera.story.Stage;
-import com.kosmoduck.kosmoera.story.Vec;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.block.BedBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -18,7 +12,7 @@ import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 
-/** Центральная площадь города: фонтан, дома, ратуша, лавки и жители. В Части 3 город вырастет вокруг неё. */
+/** Центральная площадь города: фонтан, дома, ратуша, лавки и жители. Декорация сцены прибытия: через 15 лет на её месте стоит большой город (City). */
 final class Town extends Builder3d {
     static final int RADIUS = 26;
 
@@ -182,28 +176,5 @@ final class Town extends Builder3d {
         }
         for (int r : new int[]{-5, 0, 5}) set(r, 6, 20, Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true));
         fill(-7, 0, 23, 7, 2, 23, Blocks.BOOKSHELF);
-    }
-
-    /** Постоянные жители: появляются после того, как отыграла сцена прибытия. */
-    void populate() {
-        int[][] folk = {{-10, -4}, {10, -4}, {-12, 8}, {12, 8}, {-5, 12}, {5, 12}, {-13, -11}, {13, -11}, {-8, 3}, {8, 3}};
-        for (int[] p : folk) resident(EntityType.VILLAGER.create(level), p[0], p[1]);
-        resident(EntityType.IRON_GOLEM.create(level), 11, -13);
-        int[][] heroes = {{-4, -5}, {4, -5}, {-7, 0}, {7, 0}, {-5, 8}, {5, 8}, {0, 13}, {-11, -1}, {11, -1}};
-        HeroType[] types = HeroType.values();
-        for (int i = 0; i < types.length; i++) {
-            HeroEntity hero = ModEntities.HERO.get().create(level);
-            if (hero == null) continue;
-            hero.setHero(types[i]);
-            resident(hero, heroes[i][0], heroes[i][1]);
-        }
-    }
-
-    private void resident(Mob mob, int r, int f) {
-        if (mob == null) return;
-        Vec at = stage.toWorld(new Vec(r, 0, f));
-        mob.moveTo(at.x(), at.y(), at.z(), Stage.yawTo(at, stage.origin()), 0F);
-        mob.setPersistenceRequired();
-        level.addFreshEntity(mob);
     }
 }

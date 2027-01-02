@@ -10,6 +10,12 @@ import com.kosmoduck.kosmoera.story.Stage;
 import com.kosmoduck.kosmoera.story.Opening;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MobSpawnType;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.event.entity.living.LivingSpawnEvent;
+import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingAttackEvent;
@@ -41,6 +47,7 @@ public final class CutsceneManager {
         Cutscene def = Cutscenes.get(id);
         if (def == null || isActive(player) || !player.isAlive() || player.isSleeping()) return false;
         if (def.set() != null && player.server.getLevel(StageSets.DIMENSION) == null) return false;
+        if (def.id().equals(Opening.CITY) && TownData.get(player.server).stage() == null) return false;
         player.stopRiding();
         CutsceneSession session = new CutsceneSession(player, def);
         SESSIONS.put(player.getUUID(), session);
@@ -59,6 +66,7 @@ public final class CutsceneManager {
     @SubscribeEvent
     public static void onServerTick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
+        TownData.get(event.getServer()).tick(event.getServer());
         if (!WAITING.isEmpty()) startWaiting(event.getServer());
         if (SESSIONS.isEmpty()) return;
         for (Map.Entry<UUID, CutsceneSession> entry : new ArrayList<>(SESSIONS.entrySet())) {
@@ -71,6 +79,8 @@ public final class CutsceneManager {
             if (player.hasDisconnected() || !player.isAlive()) continue;
             // следующая часть опенинга или возвращение домой
             Cutscene next = valid && session.def().next() != null ? Cutscenes.get(session.def().next()) : null;
+            // в обжитом мире города нет — показывать нечего
+            if (next != null && next.id().equals(Opening.CITY) && TownData.get(player.server).stage() == null) next = null;
             if (next != null) {
                 CutsceneSession following = new CutsceneSession(player, next);
                 SESSIONS.put(entry.getKey(), following);
@@ -91,6 +101,7 @@ public final class CutsceneManager {
             // первый игрок нового мира смотрит опенинг
             data.claimed = true;
             data.setDirty();
+            data.plan(player.server);
             PlayerReturn.setPending(player, true);
         }
         if (PlayerReturn.pending(player)) WAITING.put(player.getUUID(), 60);
@@ -104,19 +115,28 @@ public final class CutsceneManager {
         }
         PlayerReturn.setPending(player, false);
         TownData data = TownData.get(player.server);
-        Stage town = data.real(player.server);
+        data.complete(player.server);
+        Stage town = data.stage();
         if (town == null) {
             PlayerReturn.restore(player);
             return;
         }
-        if (!data.populated) {
-            new Town(player.server.overworld(), town).populate();
-            data.populated = true;
-            data.setDirty();
-        }
-        Vec at = town.toWorld(new Vec(0, 0, -9));
+        Vec at = CutsceneSession.ground(player.server.overworld(), town.toWorld(new Vec(0, 0, -15)));
         PlayerReturn.arrive(player, player.server.overworld(), at.x(), at.y(), at.z());
         VeteranEvents.welcome(player);
+    }
+
+    /** В городе и вокруг него чудовища сами не появляются. */
+    @SubscribeEvent
+    public static void onSpawn(LivingSpawnEvent.CheckSpawn event) {
+        if (event.getSpawnReason() != MobSpawnType.NATURAL || !(event.getEntity() instanceof Enemy)
+                || !(event.getLevel() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) {
+            return;
+        }
+        Stage town = TownData.get(level.getServer()).stage();
+        if (town != null && Math.hypot(event.getX() - town.origin().x(), event.getZ() - town.origin().z()) < 115) {
+            event.setResult(Event.Result.DENY);
+        }
     }
 
     private static void startWaiting(MinecraftServer server) {

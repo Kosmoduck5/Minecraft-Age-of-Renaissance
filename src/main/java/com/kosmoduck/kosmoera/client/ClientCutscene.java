@@ -5,6 +5,7 @@ import com.kosmoduck.kosmoera.network.Packets;
 import com.kosmoduck.kosmoera.story.CameraPath;
 import com.kosmoduck.kosmoera.story.Cutscene;
 import com.kosmoduck.kosmoera.story.Cutscenes;
+import com.kosmoduck.kosmoera.story.Opening;
 import com.kosmoduck.kosmoera.story.Stage;
 import com.kosmoduck.kosmoera.story.TextReveal;
 import com.kosmoduck.kosmoera.story.Vec;
@@ -145,7 +146,8 @@ public final class ClientCutscene {
     private static void moveCamera(int time, boolean cut) {
         CameraPath.Sample sample = def.camera().sample(time);
         Vec look = stage.toWorld(sample.look());
-        Vec pos = avoidWalls(look, stage.toWorld(sample.pos()));
+        // пролёт над городом идёт высоко и сквозь кроны: камеру не придвигаем
+        Vec pos = def.id().equals(Opening.CITY) ? stage.toWorld(sample.pos()) : avoidWalls(look, stage.toWorld(sample.pos()));
         float yaw = Stage.yawTo(pos, look);
         float pitch = Stage.pitchTo(pos, look);
 

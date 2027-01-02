@@ -10,6 +10,7 @@ import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.layers.ElytraLayer;
 import net.minecraft.resources.ResourceLocation;
 
 public class HeroRenderer extends HumanoidMobRenderer<HeroEntity, HeroModel> {
@@ -21,6 +22,7 @@ public class HeroRenderer extends HumanoidMobRenderer<HeroEntity, HeroModel> {
         this.wide = this.model;
         this.slim = new HeroModel(context.bakeLayer(JointedMesh.SLIM), true);
         addLayer(new JointedArmorLayer(this, context.getModelSet()));
+        addLayer(new ElytraLayer<>(this, context.getModelSet()));
     }
 
     @Override

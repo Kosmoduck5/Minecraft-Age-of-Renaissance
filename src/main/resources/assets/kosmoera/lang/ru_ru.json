@@ -77,5 +77,9 @@
   "cutscene.kosmoera.village.villager": "(Это они! Те, что вернули нам дома!)",
   "cutscene.kosmoera.village.steve": "Здесь и построим наш город.",
   "cutscene.kosmoera.village.title": "15 лет спустя",
-  "cutscene.kosmoera.village.subtitle": "Эпоха Возрождения"
+  "cutscene.kosmoera.village.subtitle": "Эпоха Возрождения",
+  "sign.kosmoera.player": "Твой дом",
+  "spar.kosmoera.start": "Размяться захотелось? Защищайся!",
+  "spar.kosmoera.lose": "Всё, сдаюсь! Ты по-прежнему лучший из нас.",
+  "spar.kosmoera.win": "Хорошая разминка! Отдышись — и давай ещё."
 }
