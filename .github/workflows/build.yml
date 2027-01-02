@@ -13,7 +13,22 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: chmod +x gradlew && ./gradlew build --no-daemon --stacktrace
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      # Сервер Forge иногда не отдаёт файлы, поэтому сборку повторяем
+      - name: build
+        run: |
+          chmod +x gradlew
+          for i in 1 2 3 4; do
+            ./gradlew build --no-daemon --stacktrace && exit 0
+            sleep 90
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: kosmoera-jar
@@ -29,6 +44,21 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri > /dev/null
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('build.gradle', 'gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
+      - name: fetch dependencies
+        run: |
+          chmod +x gradlew
+          for i in 1 2 3 4; do
+            ./gradlew classes -Pcitest --no-daemon && exit 0
+            sleep 90
+          done
+          exit 1
       - name: run the game
         run: |
           chmod +x gradlew
